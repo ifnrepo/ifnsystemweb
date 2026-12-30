@@ -1452,4 +1452,7 @@ class Helper_model extends CI_Model
         }
         return $hasil;
     }
+    public function getkodeerrorsampling($id){
+        return $this->db->get_where('ref_error_sampling',['id' => $id]);
+    }
 }

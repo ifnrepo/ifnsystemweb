@@ -36,6 +36,7 @@ class Opname extends CI_Controller
             'periode' => $this->opnamemodel->getdataperiode(),
             'detailperiode' => $this->opnamemodel->getdetailperiode(),
             'fungsi' => 'opname',
+            'fungsidep' => 'dash',
             'datarekap' => $this->opnamemodel->getdashboard()
         ];
         $footer['data'] = $this->helpermodel->getdatafooter()->row_array();
@@ -76,6 +77,25 @@ class Opname extends CI_Controller
             $this->session->set_userdata('sublokasi-rekapopname',$_POST['sublok']);
             }
         }
+        echo 1;
+    }
+    public function getdataspl()
+    {
+        $currdept = $this->session->userdata('currdeptopnamespl');
+        $this->session->set_userdata('currdeptopnamespl',$_POST['dept']);
+        $this->session->set_userdata('cari-rekapopnamespl',$_POST['cari']);
+        $this->session->set_userdata('perpage-rekapopnamespl',$_POST['perpage']);
+        $this->session->set_userdata('sublokasi-rekapopnamespl',$_POST['sublok']);
+        $this->session->set_userdata('fltsample',$_POST['flt']);
+        // if($_POST['dept']=="" || $currdept != $this->session->userdata('currdeptopnamespl')){
+        //     $this->session->unset_userdata('sublokasi-rekapopnamespl');
+        // }else{
+        //     if($_POST['sublok']=="all"){
+        //         $this->session->unset_userdata('sublokasi-rekapopnamespl');
+        //     }else{
+        //     $this->session->set_userdata('sublokasi-rekapopnamespl',$_POST['sublok']);
+        //     }
+        // }
         echo 1;
     }
     public function clearrekaopname(){
@@ -155,6 +175,7 @@ class Opname extends CI_Controller
             'dept' => $_POST['dept'],
             'verif' => toAngka($_POST['verif']),
             'rilis' => toAngka($_POST['rilis']),
+            'sampling' => toAngka($_POST['spl']),
         ];
         $hasil = $this->opnamemodel->updatepersenstok($data);
         echo json_encode($hasil->result());
@@ -188,6 +209,34 @@ class Opname extends CI_Controller
         $this->load->view('opname/dataopname', $data);
         $this->load->view('layouts/opname/footer', $footer);
     }
+    public function sampling()
+    {
+        $config['base_url'] = base_url().'opname/sampling/'; // The URL to your controller method
+        $config['total_rows'] = $this->opnamemodel->countdataspl(); // Total records in your table
+        $config['per_page'] = $this->session->userdata('perpage-rekapopnamespl')=='' ? 25 : $this->session->userdata('perpage-rekapopnamespl'); // Records per page
+        $config['uri_segment'] = 3; // Which URL segment contains the page number
+        $config['attributes'] = array('class' => 'page-link');
+
+        $this->pagination->initialize($config);
+        $page = ($this->uri->segment(3)) ? $this->uri->segment(3) : 0;
+
+        $header['header'] = 'rekapopname';
+        $data = [
+            'dept' => $this->dept_model->getdata(),
+            'periode' => $this->opnamemodel->getdataperiode(),
+            'fungsi' => 'dataopnamespl',
+            'datadept' => $this->opnamemodel->getdatadept(),
+            'data' => $this->opnamemodel->getdataspl($config['per_page'],$page),
+            'sublok' => $this->opnamemodel->getsublokspl(),
+            'jumlahrek' => $config['total_rows'] 
+        ];
+        $data['links'] = $this->pagination->create_links();
+        $footer['data'] = $this->helpermodel->getdatafooter()->row_array();
+
+        $this->load->view('layouts/opname/header', $header);
+        $this->load->view('opname/viewsampling', $data);
+        $this->load->view('layouts/opname/footer', $footer);
+    }
     public function getdataopname($mode=0){
         $arrayu = [];
         $filter_kategori = $_POST['filt'];
@@ -216,6 +265,31 @@ class Opname extends CI_Controller
         }
         echo $this->opnamemodel->getdatabaru($arrayu,$mode);
     }
+    public function getdataopnamespl($mode=0){
+        $arrayu = [];
+        // $filter_kategori = $_POST['filt'];
+        // $filter_exdo = $_POST['exdo'];
+        // $filter_stok = $_POST['stok'];
+        // $filter_buyer = $_POST['buyer'];
+        // $filter_exnet = $_POST['exnet'];
+        // $filter_aneh = $_POST['dataneh'];
+        // if($filter_kategori!='all'){
+        //     $arrayu['id_kategori'] = $filter_kategori;
+        // }
+        // if($filter_exdo!="all"){
+        //     $arrayu['exdo'] = $filter_exdo;
+        // }
+        // if($filter_stok!="all"){
+        //     $arrayu['stok'] = $filter_stok;
+        // }
+        // if($filter_buyer!='all'){
+        //     $arrayu['id_buyer'] = $filter_buyer;
+        // }
+        // if($filter_exnet!='all'){
+        //     $arrayu['exnet'] = $filter_exnet;
+        // }
+        echo $this->opnamemodel->getdatabaruspl($arrayu,$mode);
+    }
     public function editrekapopname($isi)
     {   
         $data['data'] = $this->opnamemodel->getdatabyid($isi);
@@ -236,6 +310,7 @@ class Opname extends CI_Controller
             'nobale' => $_POST['nobale'],
             'nomor_bc' => $_POST['nobc'],
             'stok' => $_POST['stok'],
+            'satuan' => $_POST['sat']
         ];
         echo $this->opnamemodel->updatestokopname($data);
     }
@@ -606,7 +681,8 @@ class Opname extends CI_Controller
     public function cariberatpo(){
         $data = $_POST['po'].$_POST['item'].$_POST['dis'];
         $sat = $_POST['sat'];
-        echo $this->opnamemodel->cariberatpo($sat,$data);
+        $item = $_POST['item'];
+        echo $this->opnamemodel->cariberatpo($sat,$data,$item);
     }
     public function simpanentristok(){
         $id = $_POST['id'];
@@ -769,8 +845,12 @@ class Opname extends CI_Controller
     }
     public function verifentristok(){
         $id = $_POST['id'];
+        $page = $_POST['pg'];
+        $head = $_POST['hd'];
         $query = $this->opnamemodel->verifentristok($id);
-        if($query){        
+        if($query==0){        
+            echo 'error';
+        }else{
             echo strtoupper(datauser($query['user_verif'],'username')).' <span class="font-10">'.tglmysql2($query['tgl_verif']).'</span>';
         }
     }
@@ -784,7 +864,9 @@ class Opname extends CI_Controller
     public function rilisentristok(){
         $id = $_POST['id'];
         $query = $this->opnamemodel->rilisentristok($id);
-        if($query){        
+        if($query==0){
+            echo 'error';
+        }else{        
             echo strtoupper(datauser($query['user_rilis'],'username')).' <span class="font-10">'.tglmysql2($query['tgl_rilis']).'</span>';
         }
     }
@@ -793,6 +875,66 @@ class Opname extends CI_Controller
         $query = $this->opnamemodel->rilisentrimesin($id);
         if($query){        
             echo strtoupper(datauser($query['user_rilis'],'username')).' <span class="font-10">'.tglmysql2($query['tgl_rilis']).'</span>';
+        }
+    }
+    public function samplingentristok(){
+        $id = $_POST['id'];
+        $query = $this->opnamemodel->samplingentristok($id);
+        if($query){        
+            echo strtoupper('<span class="font-10">'.datauser($query['user_sampling1'],'username')).'</span>';
+        }
+    }
+    public function samplingentristokmsn(){
+        $id = $_POST['id'];
+        $query = $this->opnamemodel->samplingentristok($id,1);
+        if($query){        
+            echo strtoupper('<span class="font-10">'.datauser($query['user_sampling1'],'username')).'</span>';
+        }
+    }
+    public function batalkansamplingstok($page,$id){
+        $query = $this->opnamemodel->batalkansamplingstok($id);
+        if($query){
+            $kode = $query['id_stokopname'];
+            $url = base_url().'opname/entristok/'.$page.'/'.$kode;
+            redirect($url);
+        }
+    }
+    public function batalkansamplingstokmsn($page,$id){
+        $query = $this->opnamemodel->batalkansamplingstok($id,1);
+        if($query){
+            $kode = $query['id_stokopname'];
+            $url = base_url().'opname/entristok/'.$page.'/'.$kode;
+            redirect($url);
+        }
+    }
+    public function samplingentrikap(){
+        $id = $_POST['id'];
+        $query = $this->opnamemodel->samplingentrikap($id);
+        if($query){        
+            echo strtoupper('<span class="font-10">'.datauser($query['user_sampling2'],'username')).'</span><br><span class="font-10">'.tglmysql2($query['tgl_sampling2']).'</span>';
+        }
+    }
+    public function batalkansamplingkap($page,$id){
+        $query = $this->opnamemodel->batalkansamplingkap($id);
+        if($query){
+            $kode = $query['id_stokopname'];
+            $url = base_url().'opname/entristok/'.$page.'/'.$kode;
+            redirect($url);
+        }
+    }
+    public function samplingentrikapmsn(){
+        $id = $_POST['id'];
+        $query = $this->opnamemodel->samplingentrikap($id,1);
+        if($query){        
+            echo strtoupper('<span class="font-10">'.datauser($query['user_sampling2'],'username')).'</span>';
+        }
+    }
+    public function batalkansamplingkapmsn($page,$id){
+        $query = $this->opnamemodel->batalkansamplingkap($id,1);
+        if($query){
+            $kode = $query['id_stokopname'];
+            $url = base_url().'opname/entristok/'.$page.'/'.$kode;
+            redirect($url);
         }
     }
     public function batalkanverifstok($page,$id){
@@ -1110,6 +1252,96 @@ class Opname extends CI_Controller
         $writer->save('php://output');
         $this->helpermodel->isilog('Download Excel DATA SO');
     }
+    public function spltoexcel()
+    {
+        $spreadsheet = new Spreadsheet();
+        $sheet = $spreadsheet->getActiveSheet();    // Buat sebuah variabel untuk menampung pengaturan style dari header tabel    
+
+        // $sheet->setCellValue('A1', "INVENTORY " . datadepartemen($this->session->userdata('currdept'),'departemen')); // Set kolom A1 dengan tulisan "DATA SISWA"    
+        // $sheet->getStyle('A1')->getFont()->setBold(true); // Set bold kolom A1    
+        // $sheet->setCellValue('A2', "Periode " . tgl_indo(tglmysql($this->session->userdata('tglawal')))." s/d ".tgl_indo(tglmysql($this->session->userdata('tglakhir')))); // Set kolom A1 dengan tulisan "DATA SISWA"    
+
+        // Buat header tabel nya pada baris ke 3    
+        $sheet->setCellValue('A1', "NO"); // Set kolom A3 dengan tulisan "NO"    
+        $sheet->setCellValue('B1', "KODE BARANG"); // Set kolom B3 dengan tulisan "KODE"    
+        $sheet->setCellValue('C1', "PO"); // Set kolom C3 dengan tulisan "NAMA SATUAN"      
+        $sheet->setCellValue('D1', "NO");
+        $sheet->setCellValue('E1', "DIS");
+        $sheet->setCellValue('F1', "SPEK");
+        $sheet->setCellValue('G1', "NOBONTR");
+        $sheet->setCellValue('H1', "INSNO");
+        $sheet->setCellValue('I1', "SUBLOK");
+        $sheet->setCellValue('J1', "EXNET");
+        $sheet->setCellValue('K1', "STOK");
+        $sheet->setCellValue('L1', "NOBALE");
+        $sheet->setCellValue('M1', "DLN");
+        $sheet->setCellValue('N1', "PCS");
+        $sheet->setCellValue('O1', "KGS");
+        $sheet->setCellValue('P1', "SESUAI/TIDAK");
+        $sheet->setCellValue('Q1', "INPUT OLEH");
+        $sheet->setCellValue('R1', "SAMPLING 1");
+        $sheet->setCellValue('S1', "KET SAMPLING 1");
+        $sheet->setCellValue('T1', "SAMPLING 2");
+        $sheet->setCellValue('U1', "KET SAMPLING 2");
+        // Panggil model Get Data   
+        $arrayu = [];
+        $inv = $this->opnamemodel->getdataspl(0,0,1);
+        $no = 1;
+
+        // Untuk penomoran tabel, di awal set dengan 1    
+        $numrow = 2;
+
+        // Set baris pertama untuk isi tabel adalah baris ke 3    
+        foreach ($inv->result_array() as $data) {
+            $spekbarang = trim($data['po'])=='' ? $data['nama_barang'] : $data['spek'];
+            $grade = $data['stok']==1 ? 'Grd A' : ($data['stok']==2 ? 'Grd B' : '');
+            $exnet = $data['exnet']==1 ? 'Y' : '';
+            $sesuai = $data['hasil_sampling1']==2 ? 'Tidak Sesuai' : ($data['hasil_sampling2']==2 ? 'Tidak Sesuai' : 'Sesuai');
+            // Lakukan looping pada variabel      
+            $sheet->setCellValue('A' . $numrow, $no);
+            $sheet->setCellValue('B' . $numrow, $data['kode']);
+            $sheet->setCellValue('C' . $numrow, $data['po']);
+            $sheet->setCellValue('D' . $numrow, $data['item']);
+            $sheet->setCellValue('E' . $numrow, $data['dis']);
+            $sheet->setCellValue('F' . $numrow, $spekbarang);
+            $sheet->setCellValue('G' . $numrow, $data['nobontr']);
+            $sheet->setCellValue('H' . $numrow, $data['insno']);
+            $sheet->setCellValue('I' . $numrow, $data['kode_lokasi'].'-'.$data['nama_lokasi']);
+            $sheet->setCellValue('J' . $numrow, $exnet);
+            $sheet->setCellValue('K' . $numrow, $grade);
+            $sheet->setCellValue('L' . $numrow, $data['nobale']);
+            $sheet->setCellValue('M' . $numrow, $data['dln']);
+            $sheet->setCellValue('N' . $numrow, $data['pcs']);
+            $sheet->setCellValue('O' . $numrow, $data['kgs']);
+            $sheet->setCellValue('P' . $numrow, $sesuai);
+            $sheet->setCellValue('Q' . $numrow, datauser($data['user_add']));
+            $sheet->setCellValue('R' . $numrow, datauser($data['user_sampling1']));
+            $sheet->setCellValue('S' . $numrow, $data['ket_sampling1']);
+            $sheet->setCellValue('T' . $numrow, datauser($data['user_sampling2']));
+            $sheet->setCellValue('U' . $numrow, $data['ket_sampling2']);
+            // $sheet->setCellValue('P' . $numrow, $data['kodebob']);
+            $no++;
+            // Tambah 1 setiap kali looping      
+            $numrow++; // Tambah 1 setiap kali looping    
+        }
+
+
+        // Set height semua kolom menjadi auto (mengikuti height isi dari kolommnya, jadi otomatis)    
+        $sheet->getDefaultRowDimension()->setRowHeight(-1);
+        // Set orientasi kertas jadi LANDSCAPE    
+        $sheet->getPageSetup()->setOrientation(\PhpOffice\PhpSpreadsheet\Worksheet\PageSetup::ORIENTATION_LANDSCAPE);
+        // Set judul file excel nya    
+        $sheet->setTitle(" DATA OPNAME");
+
+        // Proses file excel    
+        $filename = 'DATA REKAP SAMPLING '.str_replace('.','',datadepartemen($this->session->userdata('currdeptopnamespl'),'departemen'));
+        header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        header('Content-Disposition: attachment; filename="'.$filename.'.xlsx"'); // Set nama file excel nya    
+        header('Cache-Control: max-age=0');
+        $writer = new Xlsx($spreadsheet);
+        $writer->save('php://output');
+        $this->helpermodel->isilog('Download Excel DATA SAMPLING');
+    }
     public function cetakpdf()
     {
         $pdf = new PDF('P', 'mm', 'A4');
@@ -1168,5 +1400,118 @@ class Opname extends CI_Controller
             $url = base_url().'opname/entristok/'.$page.'/'.$id;
             redirect($url);
         }
+    }
+    public function addevidence($id,$page=0,$idhead=0){
+        $data = [
+            'id' => $id,
+            'page' => $page,
+            'head' => $idhead,
+            'msn' => 0,
+            'data' => $this->opnamemodel->getentribyid($id)->row_array(),
+            'dataerror' => $this->opnamemodel->getdataerror($id),
+        ];
+        $this->load->view('opname/addevidence',$data);
+    }
+    public function addevidencemsn($id,$page=0,$idhead=0){
+        $data = [
+            'id' => $id,
+            'page' => $page,
+            'head' => $idhead,
+            'msn' => 1,
+            'data' => $this->opnamemodel->getentribyidmsn($id)->row_array(),
+            'dataerror' => $this->opnamemodel->getdataerror($id),
+        ];
+        $this->load->view('opname/addevidence',$data);
+    }
+    public function addevidencekap($id,$page=0,$idhead=0){
+        $data = [
+            'id' => $id,
+            'page' => $page,
+            'head' => $idhead,
+            'msn' => 0,
+            'data' => $this->opnamemodel->getentribyid($id)->row_array(),
+            'dataerror' => $this->opnamemodel->getdataerror($id),
+        ];
+        $this->load->view('opname/addevidencekap',$data);
+    }
+    public function addevidencekapmsn($id,$page=0,$idhead=0){
+        $data = [
+            'id' => $id,
+            'page' => $page,
+            'head' => $idhead,
+            'msn' => 1,
+            'data' => $this->opnamemodel->getentribyidmsn($id)->row_array(),
+            'dataerror' => $this->opnamemodel->getdataerror($id),
+        ];
+        $this->load->view('opname/addevidencekap',$data);
+    }
+    public function simpansampling($page,$idhead){
+        $hasil = $this->opnamemodel->simpansampling();
+        if($hasil){
+            $url = base_url().'opname/entristok/'.$page.'/'.$idhead;
+            redirect($url);
+        }
+    }
+    public function simpansamplingmsn($page,$idhead){
+        $hasil = $this->opnamemodel->simpansamplingmsn();
+        if($hasil){
+            $url = base_url().'opname/entristok/'.$page.'/'.$idhead;
+            redirect($url);
+        }
+    }
+    public function simpansamplingkap($page,$idhead){
+        $hasil = $this->opnamemodel->simpansamplingkap();
+        if($hasil){
+            $url = base_url().'opname/entristok/'.$page.'/'.$idhead;
+            redirect($url);
+        }
+    }
+    public function simpansamplingkapmsn($page,$idhead){
+        $hasil = $this->opnamemodel->simpansamplingkapmsn();
+        if($hasil){
+            $url = base_url().'opname/entristok/'.$page.'/'.$idhead;
+            redirect($url);
+        }
+    }
+    public function upload_photo() {
+        // Upload configuration
+        $config['upload_path']   = './uploads/photos/';
+        $config['allowed_types'] = 'jpg|jpeg|png|gif|heic';
+        $config['max_size']      = 4096; // 2MB limit
+        $config['encrypt_name']  = TRUE; // Renames file to a random string to prevent overwrites
+
+        $this->load->library('upload', $config);
+
+        if (!$this->upload->do_upload('photo')) {
+            // Upload failed
+            echo json_encode([
+                'status'  => false,
+                'message' => strip_tags($this->upload->display_errors())
+            ]);
+        } else {
+            // Upload success
+            $uploadData = $this->upload->data();
+            $fileName   = $uploadData['file_name'];
+            $title      = $this->input->post('title', TRUE);
+
+            // Example: Save $title and $fileName to database via your Model
+            // $this->Item_model->insert(['title' => $title, 'photo' => $fileName]);
+
+            echo json_encode([
+                'status'    => true,
+                'file_name' => $fileName
+            ]);
+        }
+    }
+    public function viewsampling($id,$page=0,$idhead=0){
+        $data = [
+            'id' => $id,
+            'page' => $page,
+            'head' => $idhead,
+            'msn' => 1,
+            'data' => $this->opnamemodel->getentribyid($id)->row_array(),
+            'dataerror' => $this->opnamemodel->getdataerror($id),
+        ];
+        $this->load->view('opname/looksampling',$data);
     }
 }

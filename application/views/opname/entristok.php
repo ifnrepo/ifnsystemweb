@@ -51,18 +51,19 @@ defined('BASEPATH') or exit('No direct script access allowed');
                                     </thead>
                                     <tbody class="table-tbody">
                                         <?php $pembagi = $header['item']==0 ? 1 : $header['item']; ?>
-                                        <?php $persenverif = $header['persen_verif']; ?>
-                                        <?php $persenrilis = $header['persen_rilis']; ?>
+                                        <?php $persenverif = rupiah($header['persen_verif'],0); ?>
+                                        <?php $persenrilis = rupiah($header['persen_rilis'],0); ?>
+                                        <?php $persensampling = rupiah($header['persen_sampling'],0); ?>
                                         <tr>
                                             <?php $pcs = $header['pcs']==0 ? '0' : rupiah($header['pcs'],2); $kgs = $header['kgs']==0 ? '0' : rupiah($header['kgs'],2); ?>
                                             <td class="font-kecil"><?= $pcs ?> Pcs</td>
-                                            <td class="font-kecil">Status Dok : -</td>
-                                            <td class="font-kecil">Verifikasi 1 : <span class="text-cyan font-bold"><?= rupiah($header['item_verif'],0) ?> Item</span> (<?= (round($header['item_verif']/$pembagi,2)*100).'% / '.$persenverif.'%'  ?>)</td>
+                                            <td class="font-kecil">Input : <span class="text-cyan font-bold"><?= rupiah($header['item'],0) ?> Item</span></td>
+                                            <td class="font-kecil">Verifikasi 1 : <span class="text-cyan font-bold"><?= rupiah($header['item_verif'],0) ?> Item</span> (<?= round(($header['item_verif']/$pembagi)*100,0).'% / '.$persenverif.'%'  ?>) <span class="text-pink"></span></td>
                                         </tr>
                                         <tr>
                                             <td class="font-kecil"><?= $kgs ?> Kgs</td>
-                                            <td class="font-kecil">Input : <span class="text-cyan font-bold"><?= rupiah($header['item'],0) ?> Item</span></td>
-                                            <td class="font-kecil">Verifikasi 2 : <span class="text-cyan font-bold"><?= rupiah($header['item_rilis'],0) ?> Item</span> (<?= (round($header['item_rilis']/$pembagi,2)*100).'% / '.$persenrilis.'%'  ?>)</td>
+                                            <td class="font-kecil">Sampling : </td>
+                                            <td class="font-kecil">Verifikasi 2 : <span class="text-cyan font-bold"><?= rupiah($header['item_rilis'],0) ?> Item</span> (<?= round(($header['item_rilis']/$pembagi)*100,0).'% / '.$persenrilis.'%'  ?>)</td>
                                         </tr>
                                     </tbody>
                                 </table>
@@ -78,9 +79,16 @@ defined('BASEPATH') or exit('No direct script access allowed');
                             </div>
                         </div>
                         <hr class="m-1">
+                        <div class="font-kecil float-left">
+                            <?php $kolomsampling1 = $header['status']<=1 ? $header['item_sampling1'] : $header['item_sampling2']; ?>
+                            Sampling Verifikasi 1 : <span class="text-cyan font-bold"><?= rupiah($header['item_sampling1'],0) ?> Item</span> (<?= round(($header['item_sampling1']/$pembagi)*100,0).'% / '.$persensampling.'%'  ?>)<br>
+                            Sampling Verifikasi 2 : <span class="text-cyan font-bold"><?= rupiah($header['item_sampling2'],0) ?> Item</span> (<?= round(($header['item_sampling2']/$pembagi)*100,0).'% / '.$persensampling.'%'  ?>)
+                        </div>
                         <div class="text-right">
-                            <?php $disableverifikasi = $header['persen_verif'] > (round($header['item_verif']/$pembagi,2)*100) ? 'disabled' : ''; ?>
-                            <?php $disablerilis = $header['persen_rilis'] > (round($header['item_rilis']/$pembagi,2)*100) ? 'disabled' : ''; ?>
+                            <?php $disableverifikasi = (float) $header['persen_verif'] > (float) (round($header['item_verif']/$pembagi,2)*100) ? ' disabled' : ''; ?>
+                            <?php $disableverifikasi2 = (float) $header['persen_sampling'] > (float) (round($header['item_sampling1']/$pembagi,2)*100) ? ' disabled' : ''; ?>
+                            <?php $disablerilis = (float) $header['persen_rilis'] > (float) (round($header['item_rilis']/$pembagi,2)*100) ? ' disabled' : ''; ?>
+                            <?php $disablerilis2 = (float) $header['persen_sampling'] > (float) (round($header['item_sampling2']/$pembagi,2)*100) ? ' disabled' : ''; ?>
                             <?php if($header['status']==0 && ($this->session->userdata('rolestokopname')==2 || $this->session->userdata('rolestokopname')==99)): ?>
                                 <a href="#" data-href="<?= base_url().'opname/selesaiinput/'.$this->uri->segment(3).'/'.$this->uri->segment(4).'/'.$header['id'] ?>" class="btn btn-sm btn-warning btn-flat mt-1" data-bs-toggle="modal" data-bs-target="#modal-info" data-message="Akan menyelesaikan input stok opname ini, Data tidak bisa diedit kembali"><span class="text-black">Input Data Selesai</span></a>
                             <?php elseif($header['status']==1): ?>
@@ -88,13 +96,13 @@ defined('BASEPATH') or exit('No direct script access allowed');
                                     <a href="#" data-href="<?= base_url().'opname/batalinput/'.$this->uri->segment(3).'/'.$this->uri->segment(4).'/'.$header['id'] ?>" class="btn btn-sm btn-danger btn-flat mt-1" data-bs-toggle="modal" data-bs-target="#modal-info" data-message="Akan merubah kembali status Stok agar bisa kembali di Edit"><span class="">Kembali Edit Data</span></a>
                                 <?php endif; ?>
                                 <?php if($this->session->userdata('rolestokopname')==3 || $this->session->userdata('rolestokopname')==99): ?>
-                                    <a href="#" data-href="<?= base_url().'opname/selesaiverifikasi1/'.$this->uri->segment(3).'/'.$this->uri->segment(4).'/'.$header['id'] ?>" class="btn btn-sm btn-info btn-flat mt-1 <?= $disableverifikasi ?>" data-bs-toggle="modal" data-bs-target="#modal-info" data-message="Akan menyelesaikan Verifikasi stok opname ini, Data tidak bisa diedit kembali"><span class="">Selesai Verifikasi Data</span></a>
+                                    <a href="#" data-href="<?= base_url().'opname/selesaiverifikasi1/'.$this->uri->segment(3).'/'.$this->uri->segment(4).'/'.$header['id'] ?>" class="btn btn-sm btn-info btn-flat mt-1 <?= $disableverifikasi.$disableverifikasi2 ?>" data-bs-toggle="modal" data-bs-target="#modal-info" data-message="Akan menyelesaikan Verifikasi stok opname ini, Data tidak bisa diedit kembali"><span class="">Selesai Verifikasi Data</span></a>
                                 <?php endif; ?>
                             <?php elseif($header['status']==2 && ($this->session->userdata('rolestokopname')==4 || $this->session->userdata('rolestokopname')==99)): ?>
                                 <?php if($this->session->userdata('rolestokopname')==99): ?>
                                     <a href="#" data-href="<?= base_url().'opname/batalverifikasi1/'.$this->uri->segment(3).'/'.$this->uri->segment(4).'/'.$header['id'] ?>" class="btn btn-sm btn-danger btn-flat mt-1" data-bs-toggle="modal" data-bs-target="#modal-info" data-message="Akan merubah kembali status menjadi Selesai Input"><span class="">Kembali Verifikasi Data</span></a>
                                 <?php endif; ?>
-                                <a href="#" data-href="<?= base_url().'opname/selesairilis/'.$this->uri->segment(3).'/'.$this->uri->segment(4).'/'.$header['id'] ?>" class="btn btn-sm btn-info btn-flat mt-1 <?= $disablerilis ?>" data-bs-toggle="modal" data-bs-target="#modal-info" data-message="Akan menyelesaikan Verifikasi stok opname ini, Data tidak bisa diedit kembali"><span class="">Selesai Verifikasi KAP</span></a>
+                                <a href="#" data-href="<?= base_url().'opname/selesairilis/'.$this->uri->segment(3).'/'.$this->uri->segment(4).'/'.$header['id'] ?>" class="btn btn-sm btn-info btn-flat mt-1 <?= $disablerilis.$disablerilis2 ?>" data-bs-toggle="modal" data-bs-target="#modal-info" data-message="Akan menyelesaikan Verifikasi stok opname ini, Data tidak bisa diedit kembali"><span class="">Selesai Verifikasi KAP</span></a>
                             <?php elseif($this->session->userdata('rolestokopname')==99): ?>
                                 <a href="#" data-href="<?= base_url().'opname/batalrilis/'.$this->uri->segment(3).'/'.$this->uri->segment(4).'/'.$header['id'] ?>" class="btn btn-sm btn-danger btn-flat mt-1" data-bs-toggle="modal" data-bs-target="#modal-info" data-message="Akan merubah kembali status menjadi Selesai Input"><span class="">Kembali Verifikasi KAP</span></a>
                             <?php endif; ?>
@@ -294,6 +302,7 @@ defined('BASEPATH') or exit('No direct script access allowed');
                                     <?php endif; ?>
                                     <?php if($header['status'] > 0): ?>
                                         <th class="text-black">Cek</th>
+                                        <th class="text-black">Smpl</th>
                                     <?php endif; ?>
                                 </tr>
                             </thead>
@@ -355,12 +364,42 @@ defined('BASEPATH') or exit('No direct script access allowed');
                                                     <br>
                                                     <span class="text-primary font-10"><?= datauser($dt['user_add']) ?></span>
                                                 </td>
+                                                <td class="text-center line-11" id="kolomsampling<?= $dt['id'] ?>">
+                                                    <?php if($this->session->userdata('rolestokopname')==3 || $this->session->userdata('rolestokopname')==4 || $this->session->userdata('rolestokopname')==99): ?>
+                                                        <?php if($header['status']==1){ ?>
+                                                            <?php if($dt['user_sampling1']!=0){ $wrn = $dt['hasil_sampling1']==1 ? 'btn-success' : ($dt['hasil_sampling1']==2 ? 'btn-danger' : 'btn-info'); ?>
+                                                                <div class="font-kecil line-11 text-blue"><a href="#" data-href="<?= base_url().'opname/batalkansamplingstok/'.$this->uri->segment(3).'/'.$dt['id'] ?>" data-bs-toggle="modal" data-bs-target="#modal-info" data-message="Batalkan Sampling Data">Sampled : <span class="font-10"><?= strtoupper(datauser($dt['user_sampling1'],'username')) ?></span></a></div>
+                                                                <div class="font-kecil"><a href="<?= base_url().'opname/addevidence/'.$dt['id'].'/'.$this->uri->segment(3).'/'.$this->uri->segment(4) ?>" data-title="Add Evidence" data-bs-toggle="modal" data-bs-target="#modal-large-opname" class="btn <?= $wrn ?> btn-sm btn-flat" style="padding: 0px 2px !important;">Evidence</a></div>
+                                                            <?php }else{ ?>
+                                                                <a id="samplingentristok" rel="<?= $dt['id'] ?>" rel2="<?= $this->uri->segment(3) ?>" rel3="<?= $this->uri->segment(4) ?>" class="btn btn-sm btn-flat btn-orange" style="padding: 2px 6px !important;">Sampling</a>
+                                                            <?php } ?>
+                                                        <?php } ?>
+                                                        <?php if($header['status']==2){ ?>
+                                                            <?php if($dt['user_sampling2']!=0){ $wrx = $dt['hasil_sampling2']==1 ? 'btn-success' : ($dt['hasil_sampling2']==2 ? 'btn-danger' : 'btn-info'); ?>
+                                                                <div class="font-kecil line-11 text-blue"><a href="#" data-href="<?= base_url().'opname/batalkansamplingkap/'.$this->uri->segment(3).'/'.$dt['id'] ?>" data-bs-toggle="modal" data-bs-target="#modal-info" data-message="Batalkan Sampling Data">Sampled KAP : <?= strtoupper(datauser($dt['user_sampling2'],'username')) ?></span></a></div>
+                                                                <div class="font-kecil"><a href="<?= base_url().'opname/addevidencekap/'.$dt['id'].'/'.$this->uri->segment(3).'/'.$this->uri->segment(4) ?>" data-title="Add Evidence" data-bs-toggle="modal" data-bs-target="#modal-large-opname" class="btn <?= $wrx ?> btn-sm btn-flat" style="padding: 0px 2px !important;">Evidence</a></div>
+                                                            <?php }else{ ?>
+                                                                <a id="samplingentrikap" rel="<?= $dt['id'] ?>" rel2="<?= $this->uri->segment(3) ?>" rel3="<?= $this->uri->segment(4) ?>" class="btn btn-sm btn-flat btn-yellow" style="padding: 2px 6px !important;">Sampling</a>
+                                                            <?php } ?>
+                                                        <?php } ?>
+                                                    <?php else: ?>
+                                                        <?php if($header['status']==1){ ?>
+                                                            <?php if($dt['user_sampling1'] > 0): ?>
+                                                                <br><span class="font-10 text-pink"><?= datauser($dt['user_sampling1']) ?></span>
+                                                            <?php endif; ?>
+                                                        <?php }else{ ?>
+                                                            <?php if($dt['user_sampling2'] > 0): ?>
+                                                                <br><span class="font-10"><?= datauser($dt['user_sampling2']) ?></span>
+                                                            <?php endif; ?>
+                                                        <?php } ?>
+                                                    <?php endif; ?>
+                                                </td>
                                             <?php endif; ?>
                                         </tr>
                                     <?php endforeach; ?>
                                 <?php else: ?>
                                     <tr>
-                                        <td colspan="9" class="text-center font-kecil">-- Data Kosong --</td>
+                                        <td colspan="9"  class="text-center font-kecil">-- Data Kosong --</td>
                                     </tr>
                                 <?php endif; ?>
                             </tbody>

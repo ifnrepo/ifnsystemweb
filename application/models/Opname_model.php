@@ -42,6 +42,57 @@ class Opname_model extends CI_Model
                 $this->db->or_like("barang.kode",$this->session->userdata('cari-rekapopname'));
                 $this->db->or_like("stokopname_detail.insno",$this->session->userdata('cari-rekapopname'));
                 $this->db->or_like("barang.nama_barang",$this->session->userdata('cari-rekapopname'));
+                $this->db->or_like("stokopname_detail.nobale",$this->session->userdata('cari-rekapopname'));
+            $this->db->group_end();
+        }
+        // $this->db->group_by('po,item,dis,id_barang,insno,nobontr,stok,exnet,nobale');
+
+        $query = $this->db->get_compiled_select();
+        if($mode==0){
+            $kolom = "Select *,sum(pcs) over() as totalpcs,sum(kgs) over() as totalkgs from (".$query.") r1 limit ".$start.",".$limit;
+        }else{
+            $kolom = "Select *,sum(pcs) over() as totalpcs,sum(kgs) over() as totalkgs from (".$query.") r1";
+        }
+        $hasil = $this->db->query($kolom);
+        return $hasil;
+    }
+    public function getdataspl($limit=0, $start=0, $mode=0)
+    {
+        $periode = $this->session->userdata('periodeopname');
+
+        $this->db->select('stokopname_detail.*,barang.nama_barang,barang.kode,satuan.kodesatuan,tb_lokasi.kode_lokasi,tb_lokasi.nama_lokasi');
+        $this->db->select('tb_po.spek');
+        $this->db->select('SUM(IF(hasil_sampling1 = 1, 1, 0)) OVER() AS sesuai,SUM(IF(hasil_sampling1 = 2, 1, 0)) OVER() AS tdksesuai');
+        $this->db->select("IF(TRIM(stokopname_detail.po)!='',CONCAT(TRIM(stokopname_detail.po),'#',TRIM(stokopname_detail.item),IF(stokopname_detail.dis > 0,CONCAT(' dis ',stokopname_detail.dis),'')),'') AS skupo");
+        $this->db->from('stokopname_detail');
+        $this->db->join('tb_po', 'tb_po.ind_po = CONCAT(stokopname_detail.po,stokopname_detail.item,stokopname_detail.dis)', 'left');
+        $this->db->join('barang','barang.id = stokopname_detail.id_barang','left');
+        $this->db->join('satuan','satuan.id = barang.id','left');
+        $this->db->join('stokopname','stokopname.id = stokopname_detail.id_stokopname','left');
+        $this->db->join('tb_lokasi','tb_lokasi.kode_lokasi = stokopname.kode_lokasi','left');
+        $this->db->where('stokopname_detail.tgl',$periode);
+        if($this->session->userdata('currdeptopnamespl')!==''){
+            $this->db->where('stokopname_detail.dept_id',$this->session->userdata('currdeptopnamespl'));
+        }
+        if($this->session->userdata('sublokasi-rekapopnamespl')!='' && $this->session->userdata('sublokasi-rekapopnamespl')!='all'){
+            $this->db->where('stokopname.kode_lokasi',$this->session->userdata('sublokasi-rekapopnamespl'));
+        }
+        if($this->session->userdata('fltsample')!='' && $this->session->userdata('fltsample')!='all'){
+            $this->db->group_start();
+            $this->db->where('stokopname_detail.hasil_sampling1 = '.$this->session->userdata('fltsample'));
+            $this->db->or_where('stokopname_detail.hasil_sampling2 = '.$this->session->userdata('fltsample'));
+            $this->db->group_end();
+        }
+        $this->db->group_start();
+            $this->db->where('stokopname_detail.hasil_sampling1 !=',0);
+            $this->db->or_where('stokopname_detail.hasil_sampling2 !=',0);
+        $this->db->group_end();
+        if($this->session->userdata('cari-rekapopnamespl')!=''){
+            $this->db->group_start();
+                $this->db->like("IF(TRIM(stokopname_detail.po)!='',CONCAT(TRIM(stokopname_detail.po),'#',TRIM(stokopname_detail.item),IF(stokopname_detail.dis > 0,CONCAT(' dis ',stokopname_detail.dis),'')),'') ",$this->session->userdata('cari-rekapopnamespl'));
+                $this->db->or_like("barang.kode",$this->session->userdata('cari-rekapopnamespl'));
+                $this->db->or_like("stokopname_detail.insno",$this->session->userdata('cari-rekapopnamespl'));
+                $this->db->or_like("barang.nama_barang",$this->session->userdata('cari-rekapopnamespl'));
             $this->db->group_end();
         }
         // $this->db->group_by('po,item,dis,id_barang,insno,nobontr,stok,exnet,nobale');
@@ -59,7 +110,7 @@ class Opname_model extends CI_Model
         $periode = $this->session->userdata('periodeopname');
 
         $this->db->select('stokopname_detail.*,barang.kode,tb_po.spek,barang.nama_barang,barang.imdo,IFNULL(satuan.kodesatuan,"PCS") as kodesatuan');
-        // $this->db->select('sum(pcs) as sumpcs,sum(kgs) as sumkgs');
+        $this->db->select('SUM(IF(hasil_sampling1 = 1, 1, 0)) OVER() AS sesuai,SUM(IF(hasil_sampling1 = 2, 1, 0)) OVER() AS tdksesuai');
         $this->db->select("IF(TRIM(stokopname_detail.po)!='',CONCAT(TRIM(stokopname_detail.po),'#',TRIM(stokopname_detail.item),IF(stokopname_detail.dis > 0,CONCAT(' dis ',stokopname_detail.dis),'')),'') AS skupo");
         $this->db->from('stokopname_detail');
         $this->db->join('tb_po', 'tb_po.ind_po = CONCAT(stokopname_detail.po,stokopname_detail.item,stokopname_detail.dis)', 'left');
@@ -101,8 +152,173 @@ class Opname_model extends CI_Model
         $hasil = $this->db->query($kolom);
         return $hasil->num_rows();
     }
+    public function countdataspl()
+    {
+        $periode = $this->session->userdata('periodeopname');
+
+        $this->db->select('stokopname_detail.*,barang.nama_barang,barang.kode,satuan.kodesatuan,tb_lokasi.kode_lokasi,tb_lokasi.nama_lokasi');
+        $this->db->select('tb_po.spek');
+        $this->db->select("IF(TRIM(stokopname_detail.po)!='',CONCAT(TRIM(stokopname_detail.po),'#',TRIM(stokopname_detail.item),IF(stokopname_detail.dis > 0,CONCAT(' dis ',stokopname_detail.dis),'')),'') AS skupo");
+        $this->db->from('stokopname_detail');
+        $this->db->join('tb_po', 'tb_po.ind_po = CONCAT(stokopname_detail.po,stokopname_detail.item,stokopname_detail.dis)', 'left');
+        $this->db->join('barang','barang.id = stokopname_detail.id_barang','left');
+        $this->db->join('satuan','satuan.id = barang.id','left');
+        $this->db->join('stokopname','stokopname.id = stokopname_detail.id_stokopname','left');
+        $this->db->join('tb_lokasi','tb_lokasi.kode_lokasi = stokopname.kode_lokasi','left');
+        $this->db->where('stokopname_detail.tgl',$periode);
+        if($this->session->userdata('currdeptopname')!==''){
+            $this->db->where('stokopname_detail.dept_id',$this->session->userdata('currdeptopnamespl'));
+        }
+        if($this->session->userdata('sublokasi-rekapopnamespl')!='' && $this->session->userdata('sublokasi-rekapopnamespl')!='all'){
+            $this->db->where('stokopname.kode_lokasi',$this->session->userdata('sublokasi-rekapopnamespl'));
+        }
+        if($this->session->userdata('fltsample')!='' && $this->session->userdata('fltsample')!='all'){
+            $this->db->where('stokopname_detail.hasil_sampling1 = '.$this->session->userdata('fltsample'));
+        }
+        $this->db->group_start();
+            $this->db->where('stokopname_detail.hasil_sampling1 !=',0);
+            $this->db->or_where('stokopname_detail.hasil_sampling2 !=',0);
+        $this->db->group_end();
+        if($this->session->userdata('cari-rekapopnamespl')!=''){
+            $this->db->group_start();
+                $this->db->like("IF(TRIM(stokopname_detail.po)!='',CONCAT(TRIM(stokopname_detail.po),'#',TRIM(stokopname_detail.item),IF(stokopname_detail.dis > 0,CONCAT(' dis ',stokopname_detail.dis),'')),'') ",$this->session->userdata('cari-rekapopnamespl'));
+                $this->db->or_like("barang.kode",$this->session->userdata('cari-rekapopnamespl'));
+                $this->db->or_like("stokopname_detail.insno",$this->session->userdata('cari-rekapopnamespl'));
+                $this->db->or_like("barang.nama_barang",$this->session->userdata('cari-rekapopnamespl'));
+            $this->db->group_end();
+        }
+        // $this->db->group_by('po,item,dis,id_barang,insno,nobontr,stok,exnet,nobale');
+
+        $query = $this->db->get_compiled_select();
+            $kolom = "Select *,sum(pcs) over() as totalpcs,sum(kgs) over() as totalkgs from (".$query.") r1";
+        $hasil = $this->db->query($kolom);
+        return $hasil->num_rows();
+    }
     public function getdatabaru($filtkat,$mode=0){
         $query = $this->getdata($mode);
+        // $cari = array('barang.kode','nama_barang','nama_kategori');
+        $cari = array('po','insno','nobontr','spek','nobale','id_barang','nama_barang','kode','skupo');
+        $where = $filtkat;
+        $isWhere = null;
+        // Ambil data yang di ketik user pada textbox pencarian
+        $search = htmlspecialchars($_POST['search']['value']);
+        // Ambil data limit per page
+        $limit = preg_replace("/[^a-zA-Z0-9.]/", '', "{$_POST['length']}");
+        // Ambil data start
+        $start =preg_replace("/[^a-zA-Z0-9.]/", '', "{$_POST['start']}"); 
+
+        if($where != null)
+        {
+            $setWhere = array();
+            foreach ($where as $key => $value)
+            {
+                if($key=='minus'){
+                    $setWhere[] = '(sumkgs != ifnull(kgs_taking,0) OR sumpcs != ifnull(pcs_taking,0))';
+                }else{
+                    $setWhere[] = $key."='".$value."'";
+                }
+            }
+            $fwhere = implode(' AND ', $setWhere);
+
+            if(!empty($iswhere))
+            {
+                $sql = $this->db->query($query." WHERE  $iswhere AND ".$fwhere);
+            }else{
+                $sql = $this->db->query($query." WHERE ".$fwhere);
+            }
+            $sql_count = $sql->num_rows();
+
+            $cari = implode(" LIKE '%".$search."%' OR ", $cari)." LIKE '%".$search."%'";
+            
+            // Untuk mengambil nama field yg menjadi acuan untuk sorting
+            $order_field = $_POST['order'][0]['column']; 
+
+            // Untuk menentukan order by "ASC" atau "DESC"
+            $order_ascdesc = $_POST['order'][0]['dir']; 
+            $order = " ORDER BY ".$_POST['columns'][$order_field]['data']." ".$order_ascdesc;
+
+            if(!empty($iswhere))
+            {
+                $sql_data = $this->db->query($query." WHERE $iswhere AND ".$fwhere." AND (".$cari.")".$order." LIMIT ".$limit." OFFSET ".$start);
+            }else{
+                $sql_data = $this->db->query($query." WHERE ".$fwhere." AND (".$cari.")".$order." LIMIT ".$limit." OFFSET ".$start);
+            }
+            if(isset($search))
+            {
+                if(!empty($iswhere))
+                {
+                    $sql_cari =  $this->db->query($query." WHERE $iswhere AND ".$fwhere." AND (".$cari.")");
+                }else{
+                    $sql_cari =  $this->db->query($query." WHERE ".$fwhere." AND (".$cari.")");
+                }
+                $sql_filter_count = $sql_cari->num_rows();
+            }else{
+                if(!empty($iswhere))
+                {
+                    $sql_filter = $this->db->query($query." WHERE $iswhere AND ".$fwhere);
+                }else{
+                    $sql_filter = $this->db->query($query." WHERE ".$fwhere);
+                }
+                $sql_filter_count = $sql_filter->num_rows();
+            }
+            $data = $sql_data->result_array();
+
+        }else{
+            if(!empty($iswhere))
+            {
+                $sql = $this->db->query($query." WHERE  $iswhere ");
+            }else{
+                $sql = $this->db->query($query);
+            }
+            $sql_count = $sql->num_rows();
+
+            $cari = implode(" LIKE '%".$search."%' OR ", $cari)." LIKE '%".$search."%'";
+            
+            // Untuk mengambil nama field yg menjadi acuan untuk sorting
+            $order_field = $_POST['order'][0]['column']; 
+
+            // Untuk menentukan order by "ASC" atau "DESC"
+            $order_ascdesc = $_POST['order'][0]['dir']; 
+            $order = " ORDER BY ".$_POST['columns'][$order_field]['data']." ".$order_ascdesc;
+
+            if(!empty($iswhere))
+            {                
+                $sql_data = $this->db->query($query." WHERE $iswhere AND (".$cari.")".$order." LIMIT ".$limit." OFFSET ".$start);
+            }else{
+                $sql_data = $this->db->query($query." WHERE (".$cari.")".$order." LIMIT ".$limit." OFFSET ".$start);
+            }
+
+            if(isset($search))
+            {
+                if(!empty($iswhere))
+                {     
+                    $sql_cari =  $this->db->query($query." WHERE $iswhere AND (".$cari.")");
+                }else{
+                    $sql_cari =  $this->db->query($query." WHERE (".$cari.")");
+                }
+                $sql_filter_count = $sql_cari->num_rows();
+            }else{
+                if(!empty($iswhere))
+                {
+                    $sql_filter = $this->db->query($query." WHERE $iswhere");
+                }else{
+                    $sql_filter = $this->db->query($query);
+                }
+                $sql_filter_count = $sql_filter->num_rows();
+            }
+            $data = $sql_data->result_array();
+        }
+        $callback = array(    
+            'draw' => $_POST['draw'], // Ini dari datatablenya    
+            'recordsTotal' => $sql_count,    
+            'recordsFiltered'=>$sql_filter_count,    
+            'data'=>$data
+        );
+        // return $query." WHERE (".$cari.")".$order." LIMIT ".$limit." OFFSET ".$start;
+        return json_encode($callback); // Convert array $callback ke json
+    }
+    public function getdatabaruspl($filtkat,$mode=0){
+        $query = $this->getdataspl($mode);
         // $cari = array('barang.kode','nama_barang','nama_kategori');
         $cari = array('po','insno','nobontr','spek','nobale','id_barang','nama_barang','kode','skupo');
         $where = $filtkat;
@@ -239,7 +455,7 @@ class Opname_model extends CI_Model
         return $this->db->get('tb_periode_stokopname');
     }
     public function getdatapersentase(){
-        $this->db->select('dept.dept_id,dept.departemen,stokopname_config.persen_verif,stokopname_config.persen_rilis');
+        $this->db->select('dept.dept_id,dept.departemen,stokopname_config.persen_verif,stokopname_config.persen_rilis,stokopname_config.persen_sampling');
         $this->db->from('dept');
         $this->db->join('stokopname_config','stokopname_config.dept_id = dept.dept_id','left');
         $this->db->where('dept.stokopname','1');
@@ -273,8 +489,10 @@ class Opname_model extends CI_Model
 
             $data['persen_verif'] = $data['verif'];
             $data['persen_rilis'] = $data['rilis'];
+            $data['persen_sampling'] = $data['sampling'];
             unset($data['verif']);
             unset($data['rilis']);
+            unset($data['sampling']);
             $this->db->where('dept_id',$id);
             $hasil = $this->db->update('stokopname_config',$data);
         }else{
@@ -282,9 +500,11 @@ class Opname_model extends CI_Model
             $data['dept_id'] = $data['dept'];
             $data['persen_verif'] = $data['verif'];
             $data['persen_rilis'] = $data['rilis'];
+            $data['persen_sampling'] = $data['sampling'];
             unset($data['dept']);
             unset($data['verif']);
             unset($data['rilis']);
+            unset($data['sampling']);
             $hasil = $this->db->insert('stokopname_config',$data);
         }
         if($hasil){
@@ -352,7 +572,7 @@ class Opname_model extends CI_Model
         return $this->db->get();
     }
     public function getdatastokbyid($id){
-        $this->db->select('stokopname.*,tb_lokasi.nama_lokasi,dept.departemen,stokopname_config.persen_verif,stokopname_config.persen_rilis');
+        $this->db->select('stokopname.*,tb_lokasi.nama_lokasi,dept.departemen,stokopname_config.persen_verif,stokopname_config.persen_rilis,stokopname_config.persen_sampling');
         $this->db->from('stokopname');
         $this->db->join('tb_lokasi','tb_lokasi.kode_lokasi = stokopname.kode_lokasi','left');
         $this->db->join('dept','dept.dept_id = stokopname.dept_id','left');
@@ -830,9 +1050,27 @@ class Opname_model extends CI_Model
         return $this->db->get();
     }
     
-    public function cariberatpo($sat,$data){
+    public function cariberatpo($sat,$data,$item){
         $hasil = $this->db->get_where('tb_po',['ind_po' => $data])->row_array();
-        return $hasil['jala']+$hasil['mimi'];
+        $jala1 = $hasil['jala']+$hasil['mimi'];
+        $jala2 = 0;$jala3 = 0;
+        if(str_contains($item,'-1') && $sat=='SET'){
+            $data2 = str_replace('-1','-2',$data);
+            $cekjalab = $this->db->get_where('tb_po',['ind_po' => $data2]);
+            if($cekjalab->num_rows() > 0){
+                $hasil2 = $cekjalab->row_array();
+                $jala2 = $hasil2['jala']+$hasil2['mimi'];
+            }
+            $data3 = str_replace('-1','-3',$data);
+            $cekjalac = $this->db->get_where('tb_po',['ind_po' => $data3]);
+            if($cekjalac->num_rows() > 0){
+                $hasil3 = $cekjalac->row_array();
+                $jala3 = $hasil3['jala']+$hasil3['mimi'];
+            }else{
+                $jala2 = $jala2*2;
+            }
+        }
+        return $jala1+$jala2+$jala3;
     }
 
     public function selesaiinput($id){
@@ -865,16 +1103,166 @@ class Opname_model extends CI_Model
 
         $data = $this->db->get_where('stokopname_detail',['id' => $id])->row_array();
 
-        $this->db->select('count(*) as jml');
-        $this->db->from('stokopname_detail');
-        $this->db->where('id_stokopname',$data['id_stokopname']);
-        $this->db->where('user_verif !=',0);
-        $jumlah = $this->db->get()->row_array();
+        if($data['user_sampling1'] > 0 && $data['hasil_sampling1']==0){
+            $this->session->set_flashdata('errorsimpan',1);
+            $this->session->set_flashdata('pesanerror','Data tidak bisa diverifikasi, harus selesaikan sampling terlebih dahulu');
+            
+            $this->db->where('id',$id);
+            $this->db->update('stokopname_detail',['user_verif' => 0,'tgl_verif' => date('Y-m-d H:i:s')]);
 
-        $this->db->where('id',$data['id_stokopname']);
-        $this->db->update('stokopname',['item_verif' => $jumlah['jml']]);
+            return 0;
+        }else{
+            $this->db->select('count(*) as jml');
+            $this->db->from('stokopname_detail');
+            $this->db->where('id_stokopname',$data['id_stokopname']);
+            $this->db->where('user_verif !=',0);
+            $jumlah = $this->db->get()->row_array();
 
-        return $data;
+            $this->db->where('id',$data['id_stokopname']);
+            $this->db->update('stokopname',['item_verif' => $jumlah['jml']]);
+
+            return $data;
+        }
+    }
+    public function samplingentristok($id,$msn=0){
+        if($msn==0){
+            $this->db->where('id',$id);
+            $this->db->update('stokopname_detail',['user_sampling1' => $this->session->userdata('id'),'tgl_sampling1' => date('Y-m-d H:i:s')]);
+
+            $data = $this->db->get_where('stokopname_detail',['id' => $id])->row_array();
+
+            $this->db->select('count(*) as jml');
+            $this->db->from('stokopname_detail');
+            $this->db->where('id_stokopname',$data['id_stokopname']);
+            $this->db->where('user_sampling1 !=',0);
+            $jumlah = $this->db->get()->row_array();
+
+            $this->db->where('id',$data['id_stokopname']);
+            $this->db->update('stokopname',['item_sampling1' => $jumlah['jml']]);
+
+            return $data;
+        }else{
+            $this->db->where('id',$id);
+            $this->db->update('stokopname_onmachine',['user_sampling1' => $this->session->userdata('id'),'tgl_sampling1' => date('Y-m-d H:i:s')]);
+
+            $data = $this->db->get_where('stokopname_onmachine',['id' => $id])->row_array();
+
+            $this->db->select('count(*) as jml');
+            $this->db->from('stokopname_onmachine');
+            $this->db->where('id_stokopname',$data['id_stokopname']);
+            $this->db->where('user_sampling1 !=',0);
+            $jumlah = $this->db->get()->row_array();
+
+            $this->db->where('id',$data['id_stokopname']);
+            $this->db->update('stokopname',['item_sampling1' => $jumlah['jml']]);
+
+            return $data;
+        }
+    }
+    public function batalkansamplingstok($id,$msn=0){
+        if($msn==0){
+            $this->db->where('id',$id);
+            $this->db->update('stokopname_detail',['user_sampling1' => 0,'error_sampling1'=>0,'tgl_sampling1' => date('Y-m-d H:i:s'),'hasil_sampling1'=>0,'ket_sampling1'=>NULL,'filefoto1'=>NULL]);
+
+            $data = $this->db->get_where('stokopname_detail',['id' => $id])->row_array();
+
+            $this->db->select('count(*) as jml');
+            $this->db->from('stokopname_detail');
+            $this->db->where('id_stokopname',$data['id_stokopname']);
+            $this->db->where('user_sampling1 !=',0);
+            $jumlah = $this->db->get()->row_array();
+
+            $this->db->where('id',$data['id_stokopname']);
+            $this->db->update('stokopname',['item_sampling1' => $jumlah['jml']]);
+
+            return $data;
+        }else{
+            $this->db->where('id',$id);
+            $this->db->update('stokopname_onmachine',['user_sampling1' => 0,'error_sampling1'=>0,'tgl_sampling1' => date('Y-m-d H:i:s'),'hasil_sampling1'=>0,'ket_sampling1'=>NULL,'filefoto1'=>NULL]);
+
+            $data = $this->db->get_where('stokopname_onmachine',['id' => $id])->row_array();
+
+            $this->db->select('count(*) as jml');
+            $this->db->from('stokopname_onmachine');
+            $this->db->where('id_stokopname',$data['id_stokopname']);
+            $this->db->where('user_sampling1 !=',0);
+            $jumlah = $this->db->get()->row_array();
+
+            $this->db->where('id',$data['id_stokopname']);
+            $this->db->update('stokopname',['item_sampling1' => $jumlah['jml']]);
+
+            return $data;
+        }
+    }
+    public function samplingentrikap($id,$msn=0){
+        if($msn==0){
+            $this->db->where('id',$id);
+            $this->db->update('stokopname_detail',['user_sampling2' => $this->session->userdata('id'),'tgl_sampling2' => date('Y-m-d H:i:s')]);
+
+            $data = $this->db->get_where('stokopname_detail',['id' => $id])->row_array();
+
+            $this->db->select('count(*) as jml');
+            $this->db->from('stokopname_detail');
+            $this->db->where('id_stokopname',$data['id_stokopname']);
+            $this->db->where('user_sampling2 !=',0);
+            $jumlah = $this->db->get()->row_array();
+
+            $this->db->where('id',$data['id_stokopname']);
+            $this->db->update('stokopname',['item_sampling2' => $jumlah['jml']]);
+
+            return $data;
+        }else{
+            $this->db->where('id',$id);
+            $this->db->update('stokopname_onmachine',['user_sampling2' => $this->session->userdata('id'),'tgl_sampling2' => date('Y-m-d H:i:s')]);
+
+            $data = $this->db->get_where('stokopname_onmachine',['id' => $id])->row_array();
+
+            $this->db->select('count(*) as jml');
+            $this->db->from('stokopname_onmachine');
+            $this->db->where('id_stokopname',$data['id_stokopname']);
+            $this->db->where('user_sampling2 !=',0);
+            $jumlah = $this->db->get()->row_array();
+
+            $this->db->where('id',$data['id_stokopname']);
+            $this->db->update('stokopname',['item_sampling2' => $jumlah['jml']]);
+
+            return $data;
+        }
+    }
+    public function batalkansamplingkap($id,$msn=0){
+        if($msn==0){
+            $this->db->where('id',$id);
+            $this->db->update('stokopname_detail',['user_sampling2' => 0,'error_sampling2' => 0,'tgl_sampling2' => date('Y-m-d H:i:s'),'hasil_sampling2'=>0,'ket_sampling2'=>NULL,'filefoto2'=>NULL]);
+
+            $data = $this->db->get_where('stokopname_detail',['id' => $id])->row_array();
+
+            $this->db->select('count(*) as jml');
+            $this->db->from('stokopname_detail');
+            $this->db->where('id_stokopname',$data['id_stokopname']);
+            $this->db->where('user_sampling2 !=',0);
+            $jumlah = $this->db->get()->row_array();
+
+            $this->db->where('id',$data['id_stokopname']);
+            $this->db->update('stokopname',['item_sampling2' => $jumlah['jml']]);
+
+            return $data;
+        }else{
+            $this->db->where('id',$id);
+            $this->db->update('stokopname_onmachine',['user_sampling2' => 0,'error_sampling2' => 0,'tgl_sampling2' => date('Y-m-d H:i:s'),'hasil_sampling2'=>0,'ket_sampling2'=>NULL,'filefoto2'=>NULL]);
+
+            $data = $this->db->get_where('stokopname_onmachine',['id' => $id])->row_array();
+
+            $this->db->select('count(*) as jml');
+            $this->db->from('stokopname_onmachine');
+            $this->db->where('id_stokopname',$data['id_stokopname']);
+            $this->db->where('user_sampling2 !=',0);
+            $jumlah = $this->db->get()->row_array();
+
+            $this->db->where('id',$data['id_stokopname']);
+            $this->db->update('stokopname',['item_sampling2' => $jumlah['jml']]);
+
+            return $data;
+        }
     }
     public function verifentrimesin($id){
         $this->db->where('id',$id);
@@ -899,16 +1287,26 @@ class Opname_model extends CI_Model
 
         $data = $this->db->get_where('stokopname_detail',['id' => $id])->row_array();
 
-        $this->db->select('count(*) as jml');
-        $this->db->from('stokopname_detail');
-        $this->db->where('id_stokopname',$data['id_stokopname']);
-        $this->db->where('user_rilis !=',0);
-        $jumlah = $this->db->get()->row_array();
+        if($data['user_sampling2'] > 0 && $data['hasil_sampling2']==0){
+            $this->session->set_flashdata('errorsimpan',1);
+            $this->session->set_flashdata('pesanerror','Data tidak bisa diverifikasi, harus selesaikan sampling terlebih dahulu');
+            
+            $this->db->where('id',$id);
+            $this->db->update('stokopname_detail',['user_rilis' => 0,'tgl_rilis' => date('Y-m-d H:i:s')]);
 
-        $this->db->where('id',$data['id_stokopname']);
-        $this->db->update('stokopname',['item_rilis' => $jumlah['jml']]);
+            return 0;
+        }else{
+            $this->db->select('count(*) as jml');
+            $this->db->from('stokopname_detail');
+            $this->db->where('id_stokopname',$data['id_stokopname']);
+            $this->db->where('user_rilis !=',0);
+            $jumlah = $this->db->get()->row_array();
 
-        return $data;
+            $this->db->where('id',$data['id_stokopname']);
+            $this->db->update('stokopname',['item_rilis' => $jumlah['jml']]);
+
+            return $data;
+        }
     }
     public function rilisentrimesin($id){
         $this->db->where('id',$id);
@@ -1318,6 +1716,8 @@ class Opname_model extends CI_Model
         $this->db->select('(SELECT SUM(stokopname_detail.kgs) FROM stokopname_detail LEFT JOIN stokopname ON stokopname.id = stokopname_detail.id_stokopname where stokopname.dept_id = dept.dept_id and periode = "'.$periode.'" AND stokopname_detail.user_verif > 0) AS jmlverifkgs');
         $this->db->select('(SELECT COUNT(*) FROM stokopname_detail LEFT JOIN stokopname ON stokopname.id = stokopname_detail.id_stokopname where stokopname.dept_id = dept.dept_id and periode = "'.$periode.'" AND stokopname_detail.user_rilis > 0) AS jmlrilis');
         $this->db->select('(SELECT SUM(stokopname_detail.kgs) FROM stokopname_detail LEFT JOIN stokopname ON stokopname.id = stokopname_detail.id_stokopname where stokopname.dept_id = dept.dept_id and periode = "'.$periode.'" AND stokopname_detail.user_rilis > 0) AS jmlriliskgs');
+        $this->db->select('(SELECT COUNT(*) FROM stokopname_detail LEFT JOIN stokopname ON stokopname.id = stokopname_detail.id_stokopname where stokopname.dept_id = dept.dept_id and periode = "'.$periode.'" AND stokopname_detail.user_sampling1 > 0) AS jmlsmpl1');
+        $this->db->select('(SELECT COUNT(*) FROM stokopname_detail LEFT JOIN stokopname ON stokopname.id = stokopname_detail.id_stokopname where stokopname.dept_id = dept.dept_id and periode = "'.$periode.'" AND stokopname_detail.user_sampling2 > 0) AS jmlsmpl2');
         $this->db->from('dept');
         $this->db->where('dept.stokopname','1');
         $this->db->order_by('dept.departemen');
@@ -1410,6 +1810,10 @@ class Opname_model extends CI_Model
     public function getpersenkap($id){
         $query = $this->db->get_where('stokopname_config',['dept_id' => $id])->row_array();
         return $query['persen_rilis'];
+    }
+    public function getpersensmpl($id){
+        $query = $this->db->get_where('stokopname_config',['dept_id' => $id])->row_array();
+        return $query['persen_sampling'];
     }
     public function uraidata(){
         $this->db->trans_start();
@@ -1679,12 +2083,15 @@ class Opname_model extends CI_Model
                 if($cekpo->num_rows() > 0){
                     $datpo = $cekpo->row_array();
                 }
-                $totroll = ($jmlot * $datinstr['kap'])*$datinstr['weight'];
-                $netrev = $datpo['netrev']==0 ? 1 : $datpo['netrev'];
-                $rrpm = $dtm['rpm']==0 ? 0 : round(($dtm['rpm']/$netrev)*$datinstr['kap'],2);
-                $totrpm = $rrpm*$datinstr['weight'];
+                if(((int)$dtm['lot_sampai'] - (int)$dtm['lot_dari']) > 0){
+                    $totroll = ($jmlot * $datinstr['kap'])*$datinstr['weight'];
+                    $netrev = $datpo['netrev']==0 ? 1 : $datpo['netrev'];
+                    $rrpm = $dtm['rpm']==0 ? 0 : round(($dtm['rpm']/$netrev)*$datinstr['kap'],2);
+                    $totrpm = $rrpm*$datinstr['weight'];
+                }
 
                 $beratbahan = (float) $totbun + (float) $totbob + (float) $totroll + (float) $totrpm;
+                // $beratbahan = (float) $totbun + (float) $totbob; // + (float) $totroll + (float) $totrpm;
 
                 $this->db->where('id',$dtm['id']);
                 $this->db->update('stokopname_onmachine',['totbun' => $totbun,'totbob' => $totbob,'totroll' => $totroll,'totrpm' => $totrpm]); 
@@ -1717,5 +2124,218 @@ class Opname_model extends CI_Model
         $dept = $this->session->userdata('currdeptopname');
         $this->db->where('dept_id',$dept);
         return $this->db->order_by('kode_lokasi')->get('tb_lokasi');
+    }
+    public function getsublokspl(){
+        $dept = $this->session->userdata('currdeptopnamespl');
+        $this->db->where('dept_id',$dept);
+        return $this->db->order_by('kode_lokasi')->get('tb_lokasi');
+    }
+    public function simpansampling(){
+        $data = $_POST;
+        $temp = $this->db->get_where('stokopname_detail',['id' => $data['id']])->row_array();
+        $fotodulu = FCPATH . 'assets/image/doksample/' . $temp['filefoto1'];
+        $id = $data['id'];
+        $data['filefoto1'] = $this->uploadFoto(); 
+
+        if(isset($data['hapusfoto'])){
+            if (file_exists($fotodulu) && $temp['filefoto1']!=NULL) {
+                unlink($fotodulu);
+            }
+            unset($data['filefoto1']);
+        }
+        if ($data['filefoto1'] != NULL) {
+            if ($data['filefoto1'] == 'kosong' && isset($data['hapusfoto'])) {
+                $data['filefoto1'] = NULL;
+            } else {
+                if (file_exists($fotodulu) && $temp['filefoto1']!=NULL && isset($data['hapusfoto'])) {
+                    unlink($fotodulu);
+                    $data['filefoto1'] = NULL;
+                }
+                if ($data['filefoto1'] == 'kosong'){
+                    unset($data['filefoto1']);
+                }
+            }
+        } else {
+            unset($data['filefoto1']);
+            $this->session->set_flashdata('ketlain', 'Error Upload Foto');
+        }
+        if($data['hasil_sampling1']==1){
+            $data['error_sampling1']=0;
+        }
+        unset($data['id']);
+        unset($data['page']);
+        unset($data['idhead']);
+        unset($data['hapusfoto']);
+        // var_dump($data);
+        // die();
+        $this->db->where('id',$id);
+        $query = $this->db->update('stokopname_detail',$data);
+        return $query;
+    }
+    public function simpansamplingmsn(){
+        $data = $_POST;
+        $temp = $this->db->get_where('stokopname_onmachine',['id' => $data['id']])->row_array();
+        $fotodulu = FCPATH . 'assets/image/doksample/' . $temp['filefoto1'];
+        $id = $data['id'];
+        $data['filefoto1'] = $this->uploadFoto(); 
+
+        if(isset($data['hapusfoto'])){
+            if (file_exists($fotodulu) && $temp['filefoto1']!=NULL) {
+                unlink($fotodulu);
+            }
+            unset($data['filefoto1']);
+        }
+        if ($data['filefoto1'] != NULL) {
+            if ($data['filefoto1'] == 'kosong' && isset($data['hapusfoto'])) {
+                $data['filefoto1'] = NULL;
+            } else {
+                if (file_exists($fotodulu) && $temp['filefoto1']!=NULL && isset($data['hapusfoto'])) {
+                    unlink($fotodulu);
+                    $data['filefoto1'] = NULL;
+                }
+                if ($data['filefoto1'] == 'kosong'){
+                    unset($data['filefoto1']);
+                }
+            }
+        } else {
+            unset($data['filefoto1']);
+            $this->session->set_flashdata('ketlain', 'Error Upload Foto');
+        }
+        if($data['hasil_sampling1']==1){
+            $data['error_sampling1']=0;
+        }
+        unset($data['id']);
+        unset($data['page']);
+        unset($data['idhead']);
+        unset($data['hapusfoto']);
+        // var_dump($data);
+        // die();
+        $this->db->where('id',$id);
+        $query = $this->db->update('stokopname_onmachine',$data);
+        return $query;
+    }
+    public function simpansamplingkap(){
+        $data = $_POST;
+        $temp = $this->db->get_where('stokopname_detail',['id' => $data['id']])->row_array();
+        $fotodulu = FCPATH . 'assets/image/doksample/' . $temp['filefoto2'];
+        $id = $data['id'];
+        $data['filefoto2'] = $this->uploadFoto(); 
+
+        if(isset($data['hapusfoto'])){
+            if (file_exists($fotodulu) && $temp['filefoto2']!=NULL) {
+                unlink($fotodulu);
+                $data['filefoto2'] = NULL;
+            }
+            unset($data['filefoto2']);
+        }
+        if ($data['filefoto2'] != NULL) {
+            if ($data['filefoto2'] == 'kosong' && isset($data['hapusfoto'])) {
+                $data['filefoto2'] = NULL;
+            } else {
+                if (file_exists($fotodulu) && $temp['filefoto2']!=NULL && isset($data['hapusfoto'])) {
+                    unlink($fotodulu);
+                }
+                if ($data['filefoto2'] == 'kosong'){
+                    unset($data['filefoto2']);
+                }
+            }
+        } else {
+            unset($data['filefoto2']);
+            $this->session->set_flashdata('ketlain', 'Error Upload Foto');
+        }
+        if($data['hasil_sampling2']==1){
+            $data['error_sampling2']=0;
+        }
+        unset($data['id']);
+        unset($data['page']);
+        unset($data['idhead']);
+        unset($data['hapusfoto']);
+        // var_dump($data);
+        // die();
+        $this->db->where('id',$id);
+        $query = $this->db->update('stokopname_detail',$data);
+        return $query;
+    }
+    public function simpansamplingkapmsn(){
+        $data = $_POST;
+        $temp = $this->db->get_where('stokopname_onmachine',['id' => $data['id']])->row_array();
+        $fotodulu = FCPATH . 'assets/image/doksample/' . $temp['filefoto2'];
+        $id = $data['id'];
+        $data['filefoto2'] = $this->uploadFoto(); 
+
+        if(isset($data['hapusfoto'])){
+            if (file_exists($fotodulu) && $temp['filefoto2']!=NULL) {
+                unlink($fotodulu);
+                $data['filefoto2'] = NULL;
+            }
+            unset($data['filefoto2']);
+        }
+        if ($data['filefoto2'] != NULL) {
+            if ($data['filefoto2'] == 'kosong' && isset($data['hapusfoto'])) {
+                $data['filefoto2'] = NULL;
+            } else {
+                if (file_exists($fotodulu) && $temp['filefoto2']!=NULL && isset($data['hapusfoto'])) {
+                    unlink($fotodulu);
+                }
+                if ($data['filefoto2'] == 'kosong'){
+                    unset($data['filefoto2']);
+                }
+            }
+        } else {
+            unset($data['filefoto2']);
+            $this->session->set_flashdata('ketlain', 'Error Upload Foto');
+        }
+        if($data['hasil_sampling2']==1){
+            $data['error_sampling2']=0;
+        }
+        unset($data['id']);
+        unset($data['page']);
+        unset($data['idhead']);
+        unset($data['hapusfoto']);
+        // var_dump($data);
+        // die();
+        $this->db->where('id',$id);
+        $query = $this->db->update('stokopname_onmachine',$data);
+        return $query;
+    }
+    public function uploadFoto(){
+        $this->load->library('upload');
+        $this->uploadConfig = array(
+            'upload_path' => FCPATH . 'assets/image/doksample/',
+            'allowed_types' => 'gif|jpg|jpeg|png',
+            'max_size' => 4096,
+        );
+        // Adakah berkas yang disertakan?
+        $adaBerkas = $_FILES['dok']['name'];
+        if (empty($adaBerkas)) {
+            return 'kosong';
+        }
+        $uploadData = NULL;
+        $this->upload->initialize($this->uploadConfig);
+        if ($this->upload->do_upload('dok')) {
+            $uploadData = $this->upload->data();
+            $namaFileUnik = strtolower($uploadData['file_name']);
+            $fileRenamed = rename(
+                $this->uploadConfig['upload_path'] . $uploadData['file_name'],
+                $this->uploadConfig['upload_path'] . $namaFileUnik
+            );
+            $uploadData['file_name'] = $fileRenamed ? $namaFileUnik : $uploadData['file_name'];
+        } else {
+            $_SESSION['success'] = -1;
+            $ext = pathinfo($adaBerkas, PATHINFO_EXTENSION);
+            $ukuran = $_FILES['dok']['size'] / 1000000;
+            $tidakupload = $this->upload->display_errors(NULL, NULL);
+            $this->session->set_flashdata('msg', $tidakupload . ' ' . $ext . ' ukuran ' . round($ukuran, 2) . ' MB');
+        }
+        return (!empty($uploadData)) ? $uploadData['file_name'] : NULL;
+    }
+    public function getentribyid($id){
+        return $this->db->get_where('stokopname_detail',['id' => $id]);
+    }
+    public function getentribyidmsn($id){
+        return $this->db->get_where('stokopname_onmachine',['id' => $id]);
+    }
+    public function getdataerror(){
+        return $this->db->get('ref_error_sampling');
     }
 }

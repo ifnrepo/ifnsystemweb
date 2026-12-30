@@ -8,6 +8,7 @@
                         <th class="text-black">Departemen</th>
                         <th class="text-black">Verifikasi 1 (Data)</th>
                         <th class="text-black">Verifikasi 2 (KAP)</th>
+                        <th class="text-black">Sampling</th>
                         <th class="text-black">Aksi</th>
                     </tr>
                 </thead>
@@ -18,6 +19,7 @@
                             <td class="font-bold"><?= $d['departemen'] ?></td>
                             <td class="text-right" id="kolomverif<?= $d['dept_id'] ?>"><?= rupiah($d['persen_verif'],2) ?></td>
                             <td class="text-right" id="kolomrilis<?= $d['dept_id'] ?>"><?= rupiah($d['persen_rilis'],2) ?></td>
+                            <td class="text-right" id="kolomsampling<?= $d['dept_id'] ?>"><?= rupiah($d['persen_sampling'],2) ?></td>
                             <td class="text-center">
                                 <a href="#" id="editdata" rel="<?= $d['dept_id'] ?>" rel2="<?= $d['departemen'] ?>" rel3="<?= rupiah($d['persen_verif'],2) ?>" rel4="<?= rupiah($d['persen_rilis'],2) ?>" class="btn btn-sm btn-primary"><i class="fa fa-pencil"></i></a>
                             </td>
@@ -75,6 +77,12 @@
                     <input type="text" class="form-control font-kecil btn-flat text-right inputangka" name="departemen" id="rilis" placeholder="Verifikasi 2 (KAP)">
                 </div>
             </div>
+            <div class="mb-1 row font-kecil">
+                <label class="col-3 col-form-label">Sampling</label>
+                <div class="col">
+                    <input type="text" class="form-control font-kecil btn-flat text-right inputangka" name="departemen" id="sampling" placeholder="Sampling">
+                </div>
+            </div>
             <div class="col-12 text-end">
                 <a href="#" class="btn btn-sm btn-success" id="simpanpersenstok" style="width:55px;">Simpan</a>
                 <a href="#" class="btn btn-sm btn-danger" id="batalsimpan" style="width:55px;">Batal</a>
@@ -119,13 +127,15 @@
             data: {
                 dept: $("#dept_id").val(),
                 verif: $("#verif").val(),
-                rilis: $("#rilis").val()
+                rilis: $("#rilis").val(),
+                spl: $("#sampling").val()
             },
             success: function (data) {
                 alert('Data Berhasil diupdate !');
                 var dep = $("#dept_id").val();
                 $("#kolomverif"+dep).html(data[0].persen_verif);
                 $("#kolomrilis"+dep).html(data[0].persen_rilis);
+                $("#kolomsampling"+dep).html(data[0].persen_sampling);
                 // window.location.reload();
                 $("#tombolfootkeluar").removeClass('hilang');
                 $("#tombolfoot2").addClass('hilang');

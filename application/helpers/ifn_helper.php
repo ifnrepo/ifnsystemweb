@@ -1564,3 +1564,14 @@ function getdatatgldalamtahun(int $year): array {
     }
     return $dates;
 }
+function getkodeerrorsampling($id){
+    $CI = &get_instance();
+    $hasilw = $CI->helpermodel->getkodeerrorsampling($id);
+    if(!empty($hasilw)){
+        $xhasil = $hasilw->row_array();
+        $datahasil = $xhasil['keterangan_error'];
+    }else{
+        $datahasil = 'Not Found';
+    }
+    return $datahasil;
+}

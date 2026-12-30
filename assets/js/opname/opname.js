@@ -709,17 +709,113 @@ $(document).on('click','#editentristok',function(){
 })
 $(document).on('click','#verifentristok',function(){
 	var isi = $(this).attr('rel');
+	var page = $(this).attr('rel2');
+	var idhead = $(this).attr('rel3');
 	$(this).html('Loading..');	
 	$.ajax({
 		// dataType: "json",
 		type: "POST",
 		url: base_url + "opname/verifentristok",
 		data: {
+			id: isi,
+			pg: page,
+			hd: idhead
+		},
+		success: function (data) {
+			// alert(data);
+			if(data=='error'){
+				window.location.reload();
+			}else{
+				$("#kolomverif"+isi).html('<div class="font-kecil line-11 text-blue"><a href="#">Verified<br>'+data+'</a></div>');
+			}
+		},
+		error: function (xhr, ajaxOptions, thrownError) {
+			console.log(xhr.status);
+			console.log(thrownError);
+		},
+	})
+})
+$(document).on('click','#samplingentristok',function(){
+	var isi = $(this).attr('rel');
+	var page = $(this).attr('rel2');
+	var head = $(this).attr('rel3');
+	$(this).html('Loading..');	
+	$.ajax({
+		// dataType: "json",
+		type: "POST",
+		url: base_url + "opname/samplingentristok",
+		data: {
 			id: isi
 		},
 		success: function (data) {
 			// alert(data);
-			$("#kolomverif"+isi).html('<div class="font-kecil line-11 text-blue"><a href="#">Verified<br>'+data+'</a></div>');
+			$("#kolomsampling"+isi).html('<div class="font-kecil line-11 text-pink"><a href="#" data-href="'+base_url+'opname/batalkansamplingstok/'+page+'/'+isi+'" data-bs-toggle="modal" data-bs-target="#modal-info" data-message="Batalkan Sampling Data" >Sampled '+data+'</a></div><div class="font-kecil"><a href="'+base_url+'opname/addevidence/'+isi+'/'+page+'/'+head+'" data-title="Add Evidence" data-bs-toggle="modal" data-bs-target="#modal-large-opname" class="btn btn-info btn-sm w-100" style="padding: 0 !important;">Evidence</a></div>');
+		},
+		error: function (xhr, ajaxOptions, thrownError) {
+			console.log(xhr.status);
+			console.log(thrownError);
+		},
+	})
+})
+$(document).on('click','#samplingentristokmsn',function(){
+	var isi = $(this).attr('rel');
+	var page = $(this).attr('rel2');
+	var head = $(this).attr('rel3');
+	$(this).html('Loading..');	
+	$.ajax({
+		// dataType: "json",
+		type: "POST",
+		url: base_url + "opname/samplingentristokmsn",
+		data: {
+			id: isi
+		},
+		success: function (data) {
+			// alert(data);
+			$("#kolomsampling"+isi).html('<div class="font-kecil line-11 text-pink"><a href="#" data-href="'+base_url+'opname/batalkansamplingstokmsn/'+page+'/'+isi+'" data-bs-toggle="modal" data-bs-target="#modal-info" data-message="Batalkan Sampling Data" >Sampled '+data+'</a></div><div class="font-kecil"><a href="'+base_url+'opname/addevidence/'+isi+'/'+page+'/'+head+'" data-title="Add Evidence" data-bs-toggle="modal" data-bs-target="#modal-large-opname" class="btn btn-info btn-sm w-100" style="padding: 0 !important;">Evidence</a></div>');
+		},
+		error: function (xhr, ajaxOptions, thrownError) {
+			console.log(xhr.status);
+			console.log(thrownError);
+		},
+	})
+})
+$(document).on('click','#samplingentrikap',function(){
+	var isi = $(this).attr('rel');
+	var page = $(this).attr('rel2');
+	var head = $(this).attr('rel3');
+	$(this).html('Loading..');	
+	$.ajax({
+		// dataType: "json",
+		type: "POST",
+		url: base_url + "opname/samplingentrikap",
+		data: {
+			id: isi
+		},
+		success: function (data) {
+			// alert(data);
+			$("#kolomsampling"+isi).html('<div class="font-kecil line-11 text-pink"><a href="#" data-href="'+base_url+'opname/batalkansamplingkap/'+page+'/'+isi+'" data-bs-toggle="modal" data-bs-target="#modal-info" data-message="Batalkan Sampling Data">Sampled KAP '+data+'</a></div><div class="font-kecil"><a href="'+base_url+'opname/addevidencekap/'+isi+'/'+page+'/'+head+'" data-title="Add Evidence" data-bs-toggle="modal" data-bs-target="#modal-large-opname" class="btn btn-info btn-sm w-100" style="padding: 0 !important;">Evidence</a></div>');
+		},
+		error: function (xhr, ajaxOptions, thrownError) {
+			console.log(xhr.status);
+			console.log(thrownError);
+		},
+	})
+})
+$(document).on('click','#samplingentrikapmsn',function(){
+	var isi = $(this).attr('rel');
+	var page = $(this).attr('rel2');
+	var head = $(this).attr('rel3');
+	$(this).html('Loading..');	
+	$.ajax({
+		// dataType: "json",
+		type: "POST",
+		url: base_url + "opname/samplingentrikapmsn",
+		data: {
+			id: isi
+		},
+		success: function (data) {
+			// alert(data);
+			$("#kolomsampling"+isi).html('<div class="font-kecil line-11 text-pink"><a href="#" data-href="'+base_url+'opname/batalkansamplingkapmsn/'+page+'/'+isi+'" data-bs-toggle="modal" data-bs-target="#modal-info" data-message="Batalkan Sampling Data">Sampled KAP '+data+'</a></div><div class="font-kecil"><a href="'+base_url+'opname/addevidencekapmsn/'+isi+'/'+page+'/'+head+'" data-title="Add Evidence" data-bs-toggle="modal" data-bs-target="#modal-large-opname" class="btn btn-info btn-sm w-100" style="padding: 0 !important;">Evidence</a></div>');
 		},
 		error: function (xhr, ajaxOptions, thrownError) {
 			console.log(xhr.status);
@@ -749,6 +845,8 @@ $(document).on('click','#verifentrimesin',function(){
 })
 $(document).on('click','#rilisentristok',function(){
 	var isi = $(this).attr('rel');
+	var pg = $(this).attr('rel2');
+	var hd = $(this).attr('rel3');
 	$(this).html('Loading..');	
 	$.ajax({
 		// dataType: "json",
@@ -759,7 +857,11 @@ $(document).on('click','#rilisentristok',function(){
 		},
 		success: function (data) {
 			// alert(data);
-			$("#kolomverif"+isi).html('<div class="font-kecil line-11 text-blue"><a href="#">Verified<br>'+data+'</a></div>');
+			if(data=='error'){
+				window.location.reload();
+			}else{
+				$("#kolomverif"+isi).html('<div class="font-kecil line-11 text-blue"><a href="#">Verified<br>'+data+'</a></div>');
+			}
 		},
 		error: function (xhr, ajaxOptions, thrownError) {
 			console.log(xhr.status);

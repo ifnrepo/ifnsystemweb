@@ -27,9 +27,9 @@
                 <div class="col">
                     <select name="id_satuan" id="id_satuan" class="form-control font-kecil form-select btn-flat">
                         <option value="">Pilih Satuan</option>
-                        <?php foreach ($satuan as $sat) { $selek = $sat['id']==$data['id_satuan'] ? 'selected' : ''; ?>
-                            <option value="<?= $sat['id']; ?>" <?= $selek ?>><?= $sat['namasatuan']; ?></option>
-                        <?php } ?>
+                        <option value="KGS" <?php if($data['satuan']=='KGS'){ echo "selected"; } ?>>KGS</option>
+                        <option value="PCS" <?php if($data['satuan']=='PCS'){ echo "selected"; } ?>>PCS</option>
+                        <option value="SET" <?php if($data['satuan']=='SET'){ echo "selected"; } ?>>SET</option>
                     </select>
                 </div>
             </div>
@@ -111,7 +111,37 @@
             });
         });
     })
-    $("#updatedetailtemp").click(function(){
+    $("#id_satuan").change(function(){
+        $("#pcs").blur();
+    })
+    $("#pcs").blur(function(){
+        var deptid = $("#deptid").val();
+        if($("#po").val()!='' && (deptid!='GS' || deptid!='NT')){
+            $.ajax({
+                // dataType: "json",
+                type: "POST",
+                url: base_url + "opname/cariberatpo",
+                data: {
+                    po: $("#po").val(),
+                    item: $("#item").val(),
+                    dis: $("#dis").val(),
+                    sat: $("#id_satuan").val()
+                },
+                success: function (data) {
+                    // alert(data);
+                    var pcs = parseFloat($("#pcs").val());
+                    var kgs = parseFloat(data);
+                    $("#kgs").val(pcs*kgs);
+                    $("#kgs").focus();
+                },
+                error: function (xhr, ajaxOptions, thrownError) {
+                    console.log(xhr.status);
+                    console.log(thrownError);
+                },
+            });
+        }
+    })
+    $("#updatedetailtemp").click(function(){ 
         $.ajax({
             dataType: "json",
             type: "POST",
