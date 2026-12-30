@@ -61,7 +61,8 @@ defined('BASEPATH') or exit('No direct script access allowed');
                                         <th class="text-black p-1 bg-yellow-lt text-center align-middle line-11" rowspan="2"><span class="text-black">Jumlah<br>Record<br>ter-Verifikasi KAP<br>(9)</span></th>
                                         <th class="text-black p-1 bg-yellow-lt text-center align-middle line-11" rowspan="2"><span class="text-black">%<br>(8/7)</span></th>
                                         <th class="text-black p-1 bg-yellow-lt text-center align-middle line-11" rowspan="2"><span class="text-black">RECORD %<br>(9/8)</span></th>
-                                        <th class="text-black p-1 bg-yellow-lt text-center align-middle line-11" rowspan="2"><span class="text-black">SUBLOK<br>(10)</th>
+                                        <th class="text-black p-1 bg-yellow-lt text-center align-middle line-11" rowspan="2"><span class="text-black">SMPL %<br>(10)</th>
+                                        <th class="text-black p-1 bg-yellow-lt text-center align-middle line-11" rowspan="2"><span class="text-black">SUBLOK<br>(11)</th>
                                     </tr>
                                     <tr>
                                         <th class="text-black p-1 bg-yellow-lt text-center align-middle line-11"><span class="text-black">Jml<br>(3)</span></th>
@@ -98,6 +99,7 @@ defined('BASEPATH') or exit('No direct script access allowed');
                                         $persenselesai = $rekap['jmlselesai']/($rekap['jmlinput']==0 ? 1 : $rekap['jmlinput']);
                                         $warna = $persenselesai < 0.5 ? 'text-pink' : ($persenselesai < 0.75 ? 'text-orange' : 'text-primary'); 
                                         $persenkap = $this->opnamemodel->getpersenkap($rekap['dept_id']);
+                                        $persensmpl = $this->opnamemodel->getpersensmpl($rekap['dept_id']);
                                     ?>
                                         <tr>
                                             <td><?= $no ?></td>
@@ -120,9 +122,10 @@ defined('BASEPATH') or exit('No direct script access allowed');
                                             <?php $pox = ($rekap['jmlverif']/$inputx)==0 ? '' : (($rekap['jmlverif']/$inputx) <= 0.35 ? 'bg-red-lt' : (($rekap['jmlverif']/$inputx) <= 0.75 ? 'bg-yellow-lt' : 'bg-green-lt'));  ?>
                                             <?php $poy = ($rekap['jmlrilis']/$inputx)==0 ? '' : (($rekap['jmlrilis']/$inputx) <= 0.35 ? 'bg-red-lt' : (($rekap['jmlrilis']/$inputx) <= 0.75 ? 'bg-yellow-lt' : 'bg-green-lt'));  ?>
                                             <td class="text-right font-kecil <?= $pox ?>"><span class="text-black"><?= rupiah(($rekap['jmlverif']/$inputx)*100,2) ?></span></td>
-                                            <td class="text-right font-kecil line-11 bg-green-lt"><span class="text-primary"><?= rupiah(($rekap['jmlrilis']/$inputy)*100,2).' / <span class="font-bold text-black">'.rupiah($persenkap,2).'</span>' ?></span></td>
+                                            <td class="text-right font-kecil line-11 bg-green-lt"><span class="text-primary"><?= rupiah(($rekap['jmlrilis']/$inputy)*100,2).'<br><span class="font-11 font-bold text-black">'.rupiah($persenkap,1).'</span>' ?></span></td>
                                             <?php $selesai = ($rekap['jmlrilisz']==$rekap['jmlselesai'] && $rekap['jmlrilisz'] > 0 ) ? '<br><span class="badge bg-primary text-white font-10">SELESAI</span>' : ''; ?>
                                             <?php $poa = ($rekap['jmlrilisz']!=$rekap['jmlselesai']) ? 'bg-red-lt' : '';  ?>
+                                            <td class="text-right font-11 line-11 bg-green-lt text-nowrap"><span class="text-primary"><?= rupiah(((round($rekap['jmlsmpl1'],0)/$inputx)*100),2).' | '.rupiah(((round($rekap['jmlsmpl2'],0)/$inputx)*100),2).'<br><span class="font-11 font-bold text-black">'.rupiah($persensmpl,1).'</span>' ?></span></td>
                                             <td class="text-right font-kecil line-11 <?= $poa ?>"><span class="text-black"><?= $rekap['jmlrilisz'].' / '.$rekap['jmlselesai'] ?></span><?= $selesai ?></td>
                                         </tr>
                                     <?php endforeach; ?>
@@ -142,6 +145,7 @@ defined('BASEPATH') or exit('No direct script access allowed');
                                         <td class="bg-orange-lt align-middle font-kecil text-right font-bold line-11"><span class="text-black"><?= rupiah($jmlrilis,0) ?><br><?= rupiah($jmlkgsrilis,2).$capt3 ?></span></td>
                                         <?php $pembagi2 = $jmlrek==0 ? 1 : $jmlrek; ?>
                                         <td class="bg-orange-lt align-middle font-kecil text-right font-bold line-11"><span class="text-black"><?= rupiah(($jmlverif/$pembagi2)*100,2) ?></span></td>
+                                        <td class="bg-orange-lt align-middle font-kecil text-right font-bold line-11"></td>
                                         <td class="bg-orange-lt align-middle font-10 text-center text-black line-11" colspan="2"><span class="text-black">Update :<br><?= date('d-m-Y H:i:s') ?></span></td>
                                     </tr>
                                 </tbody>

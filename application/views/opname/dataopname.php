@@ -13,6 +13,7 @@ defined('BASEPATH') or exit('No direct script access allowed');
             </div>
             <div class="col-md-6 d-flex justify-content-end" style="text-align: right;">
                 <a href="<?= base_url() . 'opname'; ?>" style="height: 38px;" class="btn btn-primary btn-sm ml-1"><i class="fa fa-arrow-left"></i><span class="ml-1">Kembali </span></a>
+                <a href="<?= base_url() . 'opname/sampling'; ?>" style="height: 38px;" class="btn btn-yellow btn-sm ml-1 text-black"><span class="ml-1">View Sampling Data </span></a>
             </div>
         </div>
     </div>
@@ -216,7 +217,7 @@ defined('BASEPATH') or exit('No direct script access allowed');
                                 <td class="font-kecil line-11"><?= $dt['dept_id'].$machno ?></td> 
                                 <td class="font-kecil line-11"><span class="text-blue"><?= $sku ?></span><br><?= $view_urai ?></td>
                                 <td class="font-kecil"><?= $grade ?></td> 
-                                <td class="font-kecil"><?= $dt['kodesatuan'] ?></td> 
+                                <td class="font-kecil"><?= $dt['satuan'] ?></td> 
                                 <?php $nobc = trim($dt['nomor_bc'])!='' ? 'BC No. '.trim($dt['nomor_bc']) : ''; ?>
                                 <td class="font-kecil line-11"><?= $datainsno ?><br><span class="text-pink"><?= $nobc ?></span></td>
                                 <td class="font-kecil"><?= $dt['kode_lokasi'].'-'.$dt['nama_lokasi'] ?></td> 

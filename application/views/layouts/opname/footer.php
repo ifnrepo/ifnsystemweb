@@ -46,7 +46,7 @@
 <script src="<?= base_url(); ?>assets/vendor/fixheader/js/dataTables.fixedheader.min.js"></script>
 <script src="<?= base_url(); ?>assets/vendor/datatables/js/dataTables.fixedColumns.min.js"></script>
 <script src="<?= base_url(); ?>assets/vendor/datatables/js/fixedColumns.bootstrap4.min.js"></script>
-<script src="<?= base_url(); ?>assets/vendor/datatables/js/dataTables.scroller.js"></script>
+<!-- <script src="<?= base_url(); ?>assets/vendor/datatables/js/dataTables.scroller.js"></script> -->
 
 <script src="<?= base_url(); ?>assets/vendor/bootstrap-datepicker/js/bootstrap-datepicker.min.js"></script>
 <script src="<?= base_url(); ?>assets/vendor/toast/jquery.toast.min.js"></script>
@@ -67,15 +67,21 @@
 		});
 	</script>
 <?php } ?>
-<?php $updatejs = '1768377850'; ?>
+<?php $updatejs = '1775880186'; ?>
 <!-- Custom JS -->
 <script src="<?= base_url(); ?>assets/js/myscript.js?<?= $updatejs; ?>"></script>
 <!-- <script src="<?= base_url(); ?>assets/js/refresh.js"></script> -->
 <?php if (isset($fungsi) && $fungsi == 'opname') { ?>
 	<script src="<?= base_url(); ?>assets/js/opname/opname.js?<?= $updatejs; ?>"></script>
+	<?php if (isset($fungsidep) && $fungsidep == 'dash') { ?>
+		<script src="<?= base_url(); ?>assets/js/opname/refreshhal.js?<?= $updatejs; ?>"></script>
+	<?php } ?>
 <?php } ?>
 <?php if (isset($fungsi) && $fungsi == 'dataopname') { ?>
 	<script src="<?= base_url(); ?>assets/js/opname/dataopname.js?<?= $updatejs; ?>"></script>
+<?php } ?>
+<?php if (isset($fungsi) && $fungsi == 'dataopnamespl') { ?>
+	<script src="<?= base_url(); ?>assets/js/opname/dataopnamespl.js?<?= $updatejs; ?>"></script>
 <?php } ?>
 <?php if (isset($fungsi) && $fungsi == 'regbarang') { ?>
 	<script src="<?= base_url(); ?>assets/js/opname/regbarang.js?<?= $updatejs; ?>"></script>

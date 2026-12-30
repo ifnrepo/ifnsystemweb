@@ -712,7 +712,7 @@ class Kontrak_model extends CI_Model
 
         $this->db->where('id !=',$data['id']);
         $this->db->where('id_supplier',$data['id_supplier']);
-        $this->db->where('tgl_awal >=',$data['tgl_akhir']);
+        $this->db->where('tgl_awal >=',$data['tgl_awal']);
         $this->db->where('jns_bc',$data['jns_bc']);
         $this->db->where('tutup',0);
         return $this->db->get('tb_kontrak');

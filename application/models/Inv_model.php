@@ -515,10 +515,12 @@ class inv_model extends CI_Model
         $this->db->join('tb_po','tb_po.ind_po = CONCAT(stokopname_detail.po,stokopname_detail.item,stokopname_detail.dis)','left');
         $this->db->join('stokopname','stokopname.id = stokopname_detail.id_stokopname','left');
         $this->db->join('tb_lokasi','tb_lokasi.kode_lokasi = stokopname.kode_lokasi','left');
+        $this->db->join('kategori',"kategori.kategori_id = left(concat(ifnull(tb_po.id_kategori,''),ifnull(barang.id_kategori,'')),4)",'left');
         $this->db->where('stokopname_detail.dept_id',$dept);
         $this->db->where('stokopname_detail.tgl',tglmysql($tglakhir));
         $this->db->where('stokopname.status >= 1');
         $this->db->where('stokopname_detail.urai',0);
+        // $this->db->where('kategori.jns <= ',2);
         if($ada){ // Jika Departemen adalah subkon
             $this->db->where('right(trim(tb_lokasi.nama_lokasi),3) != "DLN" ');
         }
@@ -535,6 +537,9 @@ class inv_model extends CI_Model
             if($this->session->has_userdata('idstok') && $this->session->userdata('idstok')!="all"){
                 $this->db->where('stokopname_detail.stok',$this->session->userdata('idstok'));
             }
+        }
+        if($ifndln!='all'){
+            $this->db->where("IF(TRIM(stokopname_detail.po)!='',tb_po.dln,barang.dln) = ",$ifndln);
         }
         $this->db->group_by('po,item,dis,id_barang,insno,nobontr,nobale,xnomor_bc,stok,exnet');
         $query5 = $this->db->get_compiled_select();
@@ -621,7 +626,11 @@ class inv_model extends CI_Model
             if(in_array($this->session->userdata('currdept'),daftardeptsubkon())){
                 $kolom .= " where (jns <= 2 OR id_barang IN (".$arrbarangexcludejenis.")) ";
             }else{
-                $kolom .= " where (jns <= 2 ) ";
+                if($this->session->userdata('currdept')=='FN'){
+                    $kolom .= " where (jns <= 3 ) ";
+                }else{
+                    $kolom .= " where (jns <= 2 ) ";
+                }
             }
         }
         if($this->session->userdata('currdept') == 'GF' && $exdo != 'all'){

@@ -214,6 +214,33 @@ $("#updateopname").click(function(){
 	});
 	// window.location.reload();
 })
+$("#updateopnamespl").click(function(){
+	$(this).html('Loading..')
+	$(".loadered").removeClass('hilang');
+	var isi = $("#textcarirekapopnamespl").val().trim();
+    $.ajax({
+		dataType: "json",
+		type: "POST",
+		url: base_url + "opname/getdataspl",
+		data: {
+			dept: $("#currdeptopnamespl").val(),
+			cari: isi,
+			perpage: $("#rekapopnamespl-perpage").val(),
+			sublok: $("#datasublokspl").val(),
+		},
+		success: function (data) {
+			// window.location.reload();
+			window.location.href = base_url + 'opname/sampling';
+			// $("#dept_tuju").html(data);
+			// $("#dept_tuju").change();
+		},
+		error: function (xhr, ajaxOptions, thrownError) {
+			console.log(xhr.status);
+			console.log(thrownError);
+		},
+	});
+	// window.location.reload();
+})
 $("#uraianeh").click(function(){
 	$("#updateopname").click();
 })

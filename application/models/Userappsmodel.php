@@ -455,7 +455,6 @@ class Userappsmodel extends CI_Model
             $this->session->set_flashdata('errorsimpan', 1);
             return 1;
         }
-
         $fotodulu = FCPATH . 'assets/image/personil/' . $data['old_foto']; //base_url().$gambar.'.png';
         $data['foto'] = $this->uploaddok();
         if ($data['foto'] != 'kosong') {

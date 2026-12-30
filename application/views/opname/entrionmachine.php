@@ -127,6 +127,7 @@ defined('BASEPATH') or exit('No direct script access allowed');
                                     <?php endif; ?>
                                     <?php if($header['status'] > 0): ?>
                                         <th class="text-black">Cek</th>
+                                        <th class="text-black">Smpl</th>
                                     <?php endif; ?>
                                 </tr>
                             </thead>
@@ -189,7 +190,25 @@ defined('BASEPATH') or exit('No direct script access allowed');
                                                     <br>
                                                     <span class="text-primary font-10"><?= datauser($dt['user_add']) ?></span>
                                                 </td>
-                                            <?php endif; ?>
+                                                <td class="text-center" id="kolomsampling<?= $dt['id'] ?>">
+                                                    <?php if($header['status']==1){ ?>
+                                                        <?php if($dt['user_sampling1']!=0){ $wrn = $dt['hasil_sampling1']==1 ? 'btn-success' : ($dt['hasil_sampling1']==2 ? 'btn-danger' : 'btn-info'); ?>
+                                                            <div class="font-kecil line-11 text-blue"><a href="#" data-href="<?= base_url().'opname/batalkansamplingstokmsn/'.$this->uri->segment(3).'/'.$dt['id'] ?>" data-bs-toggle="modal" data-bs-target="#modal-info" data-message="Batalkan Sampling Data">Sampled : <span class="font-10"><?= strtoupper(datauser($dt['user_sampling1'],'username')) ?></span></a></div>
+                                                            <div class="font-kecil"><a href="<?= base_url().'opname/addevidencemsn/'.$dt['id'].'/'.$this->uri->segment(3).'/'.$this->uri->segment(4) ?>" data-title="Add Evidence" data-bs-toggle="modal" data-bs-target="#modal-large-opname" class="btn <?= $wrn ?> btn-sm btn-flat" style="padding: 0px 2px !important;">Evidence</a></div>
+                                                        <?php }else{ ?>
+                                                            <a id="samplingentristokmsn" rel="<?= $dt['id'] ?>" rel2="<?= $this->uri->segment(3) ?>" rel3="<?= $this->uri->segment(4) ?>" class="btn btn-sm btn-flat btn-orange" style="padding: 2px 6px !important;">Sampling</a>
+                                                        <?php } ?>
+                                                    <?php } ?>
+                                                    <?php if($header['status']==2){ ?>
+                                                        <?php if($dt['user_sampling2']!=0){ $wrx = $dt['hasil_sampling2']==1 ? 'btn-success' : ($dt['hasil_sampling2']==2 ? 'btn-danger' : 'btn-info'); ?>
+                                                            <div class="font-kecil line-11 text-blue"><a href="#" data-href="<?= base_url().'opname/batalkansamplingkapmsn/'.$this->uri->segment(3).'/'.$dt['id'] ?>" data-bs-toggle="modal" data-bs-target="#modal-info" data-message="Batalkan Sampling Data">Sampled KAP : <?= strtoupper(datauser($dt['user_sampling2'],'username')) ?></span></a></div>
+                                                            <div class="font-kecil"><a href="<?= base_url().'opname/addevidencekapmsn/'.$dt['id'].'/'.$this->uri->segment(3).'/'.$this->uri->segment(4) ?>" data-title="Add Evidence" data-bs-toggle="modal" data-bs-target="#modal-large-opname" class="btn <?= $wrx ?> btn-sm btn-flat" style="padding: 0px 2px !important;">Evidence</a></div>
+                                                        <?php }else{ ?>
+                                                            <a id="samplingentrikapmsn" rel="<?= $dt['id'] ?>" rel2="<?= $this->uri->segment(3) ?>" rel3="<?= $this->uri->segment(4) ?>" class="btn btn-sm btn-flat btn-yellow" style="padding: 2px 6px !important;">Sampling</a>
+                                                        <?php } ?>
+                                                    <?php } ?>
+                                                </td>
+                                                <?php endif; ?>
                                         </tr>
                                     <?php endforeach; ?>
                                 <?php else: ?>

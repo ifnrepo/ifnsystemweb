@@ -23,6 +23,7 @@ user_guide_src/cilexer/pycilexer.egg-info/*
 /assets/image/label/*
 /assets/image/flags/*
 /assets/image/personil/*
+assets/image/doksample/*
 /assets/file/dok/*
 /assets/docs/*
 
